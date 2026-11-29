@@ -18,48 +18,48 @@ End conditions are discussed in §§5.5a and 5.5e.
 
 The idealized uniform membrane prestress is
 
-\[
+$
 N_{x0}=-\frac{P}{2\pi R}=-\sigma_{\mathrm{ref}}t,
 \qquad N_{\theta0}=N_{x\theta0}=0.
-\]
+$
 
 For the classical Donnell model, the critical axial **compressive stress
 magnitude** (Brush, Eq. 5.52) is
 
-\[
+$
 \sigma_{\mathrm{cr}}=
 \frac{Et}{R\sqrt{3(1-\nu^2)}}.
-\]
+$
 
 The initial configuration uses the same geometry and material as C01:
 
 | Quantity | Value |
 | --- | ---: |
-| Diameter \(D\) | 1.016 m |
-| Length \(H\) | 0.508 m |
-| Thickness \(t\) | 0.00508 m |
-| Young's modulus \(E\) | 68,947.57293168 MN/m² |
-| Poisson's ratio \(\nu\) | 0.30 |
-| Reference compressive stress \(\sigma_{\mathrm{ref}}\) | 1 MN/m² |
+| Diameter $D$ | 1.016 m |
+| Length $H$ | 0.508 m |
+| Thickness $t$ | 0.00508 m |
+| Young's modulus $E$ | 68,947.57293168 MN/m² |
+| Poisson's ratio $\nu$ | 0.30 |
+| Reference compressive stress $\sigma_{\mathrm{ref}}$ | 1 MN/m² |
 | **Classical critical stress (Eq. 5.52)** | **417.290 MN/m²** |
 
 The more detailed wave-number formula (Eq. 5.50), using
-\(k=m\pi R/H\), \(C=Et/(1-\nu^2)\) and
-\(B=Et^3/[12(1-\nu^2)]\), is
+$k=m\pi R/H$, $C=Et/(1-\nu^2)$ and
+$B=Et^3/[12(1-\nu^2)]$, is
 
-\[
+$
 \sigma_{\mathrm{cr}}(m,n)=
 \frac{1}{t}\left[
 \frac{(k^2+n^2)^2}{k^2}\frac{B}{R^2}
 +\frac{k^2}{(k^2+n^2)^2}(1-\nu^2)C
 \right].
-\]
+$
 
 For the initial dimensions, minimization over integer longitudinal
-half-wave count \(m\geq1\) and circumferential wave count \(n\geq0\)
+half-wave count $m\geq1$ and circumferential wave count $n\geq0$
 gives a predicted value of approximately **417.354 MN/m²** at
-\(m=3,\ n=9\). Other wave combinations, including
-\(m=5,\ n=6\), have very similar critical stresses. Accordingly,
+$m=3,\ n=9$. Other wave combinations, including
+$m=5,\ n=6$, have very similar critical stresses. Accordingly,
 the numerical buckling modes are **not assumed to be unique**.
 
 These reference values come from Brush's idealized analytical model,
@@ -76,7 +76,7 @@ M04 and M05 differ by approximately 0.037 MN/m².
 
 These are comparisons of the **minimum positive numerical eigenvalue**
 and the **minimum theoretical eigenvalue**, not a one-to-one match
-between buckling shapes. The \(m=3,\ n=9\) pair is the theoretical
+between buckling shapes. The $m=3,\ n=9$ pair is the theoretical
 minimizer only. Closely spaced numerical eigenvalues require separate
 mode identification; no numerical mode counts are inferred from CSV data.
 
@@ -100,18 +100,18 @@ own scientific review.
 - Uniform axial compression is applied by native
   `AFFE_CHAR_MECA/FORCE_ARETE` to auxiliary quadratic `SEG3` end
   boundaries grouped as `BOTTOM_EDGE` and `TOP_EDGE`.
-  The bottom force intensity is \(+\sigma_{\mathrm{ref}}t\) along Z;
-  the top intensity is \(-\sigma_{\mathrm{ref}}t\), in MN/m.
+  The bottom force intensity is $+\sigma_{\mathrm{ref}}t$ along Z;
+  the top intensity is $-\sigma_{\mathrm{ref}}t$, in MN/m.
 - The two applied end forces balance globally. There is no concentrated
   nodal load at the reference node and no prescribed axial shortening.
 - LA (`MECA_STATIQUE`) supplies `SIEF_ELGA`. Native
   `RIGI_MECA`, `RIGI_GEOM`, `INFO_MODE` and `CALC_MODES`
-  determine positive buckling load factors \(\mu\).
+  determine positive buckling load factors $\mu$.
 
 The positive critical stress **magnitude** is
-\(\sigma_{\mathrm{cr}}=\mu\sigma_{\mathrm{ref}}\).
+$\sigma_{\mathrm{cr}}=\mu\sigma_{\mathrm{ref}}$.
 The signed membrane stress is compressive, i.e.
-\(\sigma_x=-\sigma_{\mathrm{cr}}\).
+$\sigma_x=-\sigma_{\mathrm{cr}}$.
 
 ## Files, configuration and execution
 
@@ -167,7 +167,7 @@ Latin Modern Roman typography when available.
 1. Verify the QUAD9 surface and the two loaded SEG3 end boundaries.
 2. Review the archived Code_Aster `.mess` files and termination messages.
 3. Check equilibrium and the LA prestress field, expecting
-   \(N_x\approx-\sigma_{\mathrm{ref}}t\) away from end effects.
+   $N_x\approx-\sigma_{\mathrm{ref}}t$ away from end effects.
 4. Compare the positive critical stress with **417.290 MN/m²**
    (classical formula) and the discrete-mode prediction of
    approximately **417.354 MN/m²**.
