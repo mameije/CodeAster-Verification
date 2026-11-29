@@ -236,7 +236,33 @@ include steps 0–28; the imperfect-full history includes steps 0–31.
 The recorded `arc_length_m` is a nominal Riks control parameter,
 **not** the physical displacement of a specific point.
 
-**State: Benchmarked.** M02 LBA and all three nonlinear paths have
-now been compared with published results. A separate M01–M02
-nonlinear mesh-refinement comparison and tangent-stability tracking
-may be added later; neither is asserted by this M02 comparison.
+### M01–M02 nonlinear mesh refinement: first load maxima
+
+The following M01 values were recovered from the **vector coordinates
+of the supplied `M01_P_vs_wc.svg`**; they are approximate graphical
+extractions rather than independently reviewed M01 trajectory CSV
+records. The M02 values are from the supplied numerical CSV.
+Relative changes use the M01 peak as denominator.
+
+| Model | M01 first local peak (MN, SVG-derived) | M02 first local peak (MN, CSV) | Change M01 → M02 |
+| --- | ---: | ---: | ---: |
+| Quarter, perfect | ≈0.000579541 | 0.000579047 | **−0.0852%** |
+| Full, perfect | ≈0.000583312 | 0.000582366 | **−0.1621%** |
+| Full, imperfect, $\delta_0/t=0.01$ | ≈0.000508305 | 0.000508262 | **−0.0084%** |
+
+The first local load peaks change by less than **0.17%** across these
+two meshes for all three responses. Both M01 and M02 curves display
+the first peak, descending branch and subsequent load recovery.
+This is favorable **mesh-refinement evidence for the first peak
+load**, not convergence of the complete nonlinear trajectory:
+for the quarter-model peak, the central displacement changes from
+approximately 0.013835 m (M01, SVG) to 0.012443 m (M02, CSV),
+a change of approximately **−10.06%**. Exact M01 CSV values should
+replace the SVG-derived approximations if incorporated into a
+machine-readable comparison register.
+
+**State: Benchmarked.** The M02 LBA and three nonlinear paths have
+been compared with published results, and the M01–M02 **first peak
+loads** show little variation. Tangent-stability eigenvalues and the
+mesh dependence of the entire equilibrium paths remain outside the
+present numerical comparison.
