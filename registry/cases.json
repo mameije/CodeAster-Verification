@@ -20,7 +20,7 @@
       "result_column": "critical_pressure_MN_m2",
       "output_to_reference_factor": 1,
       "historical_evidence": {
-        "reported_critical_value": 0.7348830000000001,
+        "reported_critical_value": 0.734883,
         "unit": "MN/m2",
         "nominal_size_m": 0.08,
         "elements": 240,
