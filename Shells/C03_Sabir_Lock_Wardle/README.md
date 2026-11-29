@@ -269,10 +269,21 @@ describe those **specific runs** and need not match later defaults
 in `parameters.json`. The measured imperfection amplitude from
 `C03_Imperfection.json` has not been independently audited.
 
-**State: Benchmarked.** M02 agreement with the published symmetric
-and asymmetric responses is documented. The remaining M01–M02
-nonlinear mesh comparison and optional tangent-eigenvalue study are
-separate tasks and do not invalidate these M02 comparisons.
+**M01–M02 first peak-load refinement:** comparison of the
+supplied `M01_P_vs_wc.svg` and `M02_P_vs_wc.svg` gives approximate
+M01-to-M02 variations of **−0.0852% (quarter perfect)**,
+**−0.1621% (full perfect)** and **−0.0084% (full imperfect)**.
+M01 load peaks were recovered from the vector plot, rather than an
+independent M01 CSV, and are therefore approximate. The full
+[M01–M02 table](../../VERIFICATION_CASES.md) records the extracted
+values and qualifications. The central displacement at the quarter
+first peak changes by approximately **−10.06%**, so this is evidence
+for convergence of **first local load maxima**, not the full paths.
+
+**State: Benchmarked.** The published-response comparison and first
+peak-load refinement are documented. Optional tangent-eigenvalue
+analysis and convergence of the whole equilibrium paths remain
+separate studies.
 
 ## Standard command interface
 
