@@ -91,6 +91,17 @@ arco_total/ceil(arco_total/paso_fijo)); una falla de convergencia
 puede generar subdivisiones adicionales. No hay paso de control
 por espesor ni etapas de supervisión.
 
+## Comprobación geométrica previa (sin solver)
+
+```bash
+python3 check_mesh.py
+```
+
+El script comprueba las mallas FULL y QUARTER de ambas discretizaciones,
+la existencia de un nodo central pilotable, las simetrías de grupos y que
+los centros internos QUAD9 no integren el conjunto de pilotaje.
+No sustituye la ejecución y verificación mecánica en Code_Aster.
+
 ## Ejecución
 
 Desde este directorio en WSL, con Code_Aster 18.1.8 y el
