@@ -16,8 +16,8 @@
     0.0125
   ],
   "resources": {
-    "ncpus": 4,
-    "mpi_nbcpu": 1,
+    "ncpus": 1,
+    "mpi_nbcpu": 4,
     "memory_limit_MB": 2048,
     "time_limit_s": 3600
   }

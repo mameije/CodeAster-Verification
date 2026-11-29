@@ -49,8 +49,8 @@
     }
   },
   "resources": {
-    "ncpus": 4,
-    "mpi_nbcpu": 1,
+    "ncpus": 2,
+    "mpi_nbcpu": 4,
     "memory_limit_MB": 4096,
     "time_limit_s": 3600
   }
