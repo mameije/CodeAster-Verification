@@ -148,7 +148,9 @@ def prepare(p,model,index,stage,imperfect):
         med=lba_folder/"C03_LBA.med"
         if not (med.is_file() and modes_csv.is_file()
                 and (lba_folder/"shell.mail").is_file()):
-            raise FileNotFoundError("Run LA/LBA first using the same mesh")
+            raise FileNotFoundError(
+                f"M{index:02d}: missing LBA results; run "
+                f"python3 run.py --stage lba --model full --mesh-index {index}")
         if checksum(mesh)!=checksum(lba_folder/"shell.mail"):
             raise ValueError("The perfect mesh is incompatible with LBA")
         provenance = json.loads((lba_folder/"case.json").read_text(encoding="utf-8"))
@@ -174,7 +176,10 @@ def prepare(p,model,index,stage,imperfect):
             meddata=source/"C03_Imperfection.json"
             source_mesh=source/"C03_Imperfect.mail"
             if not source_mesh.is_file() or not meddata.is_file():
-                raise FileNotFoundError("Run the imperfection stage first")
+                raise FileNotFoundError(
+                    f"M{index:02d}: missing imperfect geometry; run "
+                    f"python3 run.py --stage imperfection --model full "
+                    f"--mesh-index {index} (requires the preceding LBA)")
             metadata=json.loads(meddata.read_text(encoding="utf-8"))
             if metadata["lba_positive_mode"] != p["imperfection"]["mode_positive"] or not math.isclose(
                metadata["alpha_signed"],p["imperfection"]["amplitude_over_t"],rel_tol=0,abs_tol=1e-12):
