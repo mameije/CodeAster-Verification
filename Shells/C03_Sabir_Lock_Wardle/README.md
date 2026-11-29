@@ -127,6 +127,19 @@ convención MN–m. No se necesitan ni la planilla de Viento ni sus
 supervisores. Los valores actuales de paso/arco son parámetros
 iniciales **no calibrados** para el pilotaje distribuido.
 
+## Figuras de posproceso (sin solver)
+
+Con CSV de Riks ya disponibles, ejecutar:
+
+```bash
+python3 plot_results.py --mesh-index 1
+```
+
+Se generan dos figuras SVG editables, carga equivalente en MN frente al
+desplazamiento central y frente al parámetro de arco (ambos en m).
+Se superponen únicamente las corridas que existan; no se interpola ni se
+modifica ningún resultado numérico.
+
 ## Resultados locales
 
 Cada etapa conserva sus propios resultados, sin borrar otras etapas:
