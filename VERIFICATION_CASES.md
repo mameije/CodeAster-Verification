@@ -31,6 +31,7 @@ It is not a certification of Code_Aster for arbitrary structural problems.
 | --- | --- | --- | --- | --- |
 | [C01](Shells/C01_Radial_Pressure/README.md) | Cylindrical shell, uniform radial pressure, LA/LBA, COQUE_3D/QUAD9 | Brush and Almroth (1975), §5.5a | Five-mesh critical-pressure comparison and historical mode observation | **Benchmarked** |
 | [C02](Shells/C02_Axial_Compression/README.md) | Cylindrical shell, uniform axial compression, LA/LBA, COQUE_3D/QUAD9 | Brush and Almroth (1975), §5.5b | Five-mesh critical-stress comparison; closely spaced eigenmodes | **Benchmarked** |
+| [C03](Shells/C03_Sabir_Lock_Wardle/README.md) | Hinged cylindrical roof, quarter/full, LBA-imperfection-GNIA/Riks, COQUE_3D/QUAD9 | Sze et al. (2004), §3.8; Wardle (2006) | Code prepared; no Code_Aster run or comparison yet | **Prepared** |
 
 ## C01 — Uniform radial pressure
 
@@ -133,3 +134,21 @@ New cases should be included only with a precise independent reference
 and an explicit description of their verification status. A documented
 numerical agreement for one loading or support configuration does not
 extend automatically to other mechanical formulations.
+
+
+## C03 — Sabir–Lock–Wardle (in preparation)
+
+**References:** Sze, Liu and Lo (2004), §3.8, Fig. 9 and Table 9;
+Wardle (2006), Fig. 6 and §II.C. The case studies the difference between
+an artificially symmetric snap-back path and an asymmetric bifurcated path.
+
+The new [C03 case folder](Shells/C03_Sabir_Lock_Wardle/README.md)
+contains self-contained Code_Aster sources, an MN–m JSON configuration,
+full/quarter QUAD9 mesh generation, elastic LA/LBA, single-mode imperfection
+normalization, GNIA-Riks with AUTO/FIXED stepping, complete archived
+load–displacement/arc-length histories and optional non-stopping CRIT_STAB.
+
+**Status: Prepared.** No converged C03 calculation, mesh-independence
+check, mode identification, reference-curve comparison or explicit
+acceptance decision is documented yet. These steps are required before
+promoting this case to Benchmarked or Verified.
