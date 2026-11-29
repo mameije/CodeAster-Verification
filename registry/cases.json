@@ -14,14 +14,14 @@
       "reference_source": "Brush and Almroth (1975), Chapter 5, section 5.5a; Donnell approximation",
       "primary_reference": {
         "quantity": "critical_pressure",
-        "value": 730.84,
-        "unit": "kPa"
+        "value": 0.73084,
+        "unit": "MN/m2"
       },
-      "result_column": "critical_pressure_MPa",
-      "output_to_reference_factor": 1000,
+      "result_column": "critical_pressure_MN_m2",
+      "output_to_reference_factor": 1,
       "historical_evidence": {
-        "reported_critical_value": 734.883,
-        "unit": "kPa",
+        "reported_critical_value": 0.7348830000000001,
+        "unit": "MN/m2",
         "nominal_size_m": 0.08,
         "elements": 240,
         "mode": {
@@ -47,21 +47,22 @@
       "primary_reference": {
         "quantity": "critical_axial_stress",
         "value": 417.29,
-        "unit": "MPa"
+        "unit": "MN/m2"
       },
       "additional_references": [
         {
           "quantity": "discrete_mode_minimum",
           "value": 417.354,
-          "unit": "MPa",
+          "unit": "MN/m2",
           "m": 3,
           "n": 9
         }
       ],
-      "result_column": "critical_stress_MPa",
+      "result_column": "critical_stress_MN_m2",
       "output_to_reference_factor": 1,
       "historical_evidence": null,
       "approved_run_ids": []
     }
-  ]
+  ],
+  "units": "MN-m-s"
 }
