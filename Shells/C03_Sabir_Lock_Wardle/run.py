@@ -2,10 +2,11 @@
 """Self-contained C03 runner (MN-m). No KC supervisors or Viento dependencies.
 
 Examples:
-  python3 run.py --model full --stage all --mesh-index 1
+  python3 run.py --stage lba --mesh-index 2
+  python3 run.py --stage figures --mesh-index 2
   python3 run.py --model quarter --stage riks --mesh-index 1
   python3 run.py --model full --stage riks --imperfect --mesh-index 1
-  python3 run.py --model full --stage lba --mesh-index 2
+  python3 run.py --model full --stage all --mesh-index 1
 """
 from __future__ import annotations
 
@@ -22,7 +23,7 @@ from generate_mesh import generate_mesh
 
 ROOT = Path(__file__).resolve().parent
 RESULTS = ROOT / "results"
-STAGES = ("lba", "imperfection", "riks")
+STAGES = ("lba", "imperfection", "riks", "figures")
 
 
 def valid_number(x, name, *, allow_zero=False):
@@ -235,13 +236,21 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model",choices=("full","quarter"),default="full")
     parser.add_argument("--mesh-index",type=int,default=1)
-    parser.add_argument("--stage",choices=("lba","imperfection","riks","all"),
+    parser.add_argument("--stage",choices=("lba","imperfection","riks","figures","all"),
                         default="all")
     parser.add_argument("--imperfect",action="store_true",
                         help="Only with stage=riks: use the existing imperfection")
     parser.add_argument("--prepare-only",action="store_true")
     parser.add_argument("--aster",default="run_aster")
     args=parser.parse_args()
+    # Figures are pure postprocessing; they neither validate solver parameters
+    # nor modify previous Code_Aster stage directories.
+    if args.stage=="figures":
+        if args.prepare_only or args.imperfect:
+            parser.error("--stage figures cannot use --prepare-only or --imperfect")
+        from plot_results import draw, read_curves
+        draw(read_curves(args.mesh_index),args.mesh_index)
+        return
     p=read_parameters()
     if not 1<=args.mesh_index<=len(p["mesh_sizes_m"]):
         parser.error("mesh-index is out of range")
