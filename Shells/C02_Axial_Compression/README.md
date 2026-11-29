@@ -5,9 +5,9 @@
 **Institution:** Universidad Nacional de Córdoba, Argentina.  
 **Reference environment:** Code_Aster 18.1.8, Ubuntu 22.04.5 LTS (WSL 2), Python 3.11.17.  
 **Documentation:** [Installation](../../INSTALLATION.md) · [Verification status](../../VERIFICATION_CASES.md).  
-**Last reviewed:** 26 November 2026.
+**Last reviewed:** 29 November 2026.
 
-**Status: Benchmarked; five-mesh LA/LBA comparison available; formal verification pending explicit acceptance criteria.**
+**Status: Verified — critical stress only.** The M05 difference from the evaluated Brush reference is **−3.367%** and the M04-to-M05 change is approximately **0.0091%**. The scientific maintainer accepts this as satisfactory agreement for the stated benchmark; mode-shape identity is not claimed.
 
 ## Reference problem
 
@@ -176,7 +176,7 @@ Latin Modern Roman typography when available.
 6. Document acceptance tolerances and differences due to the Donnell
    approximation and boundary effects.
 
-**Verification state: Benchmarked; five-mesh comparison completed, with formal verification closure pending.**
+**Verification state: Verified for the critical stress comparison** (M05: −3.367% versus Brush; M04-to-M05: 0.0091%). Review of individual FE eigenmodes remains a separate task.
 
 ## Standard command interface
 
