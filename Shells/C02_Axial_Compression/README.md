@@ -180,6 +180,13 @@ Latin Modern Roman typography when available.
 
 ## Standard command interface
 
+**Mesh selection:** omitting `--mesh-index` now runs **all** meshes
+configured in `parameters.json` for LA/LBA, including `--prepare-only`.
+Use `--mesh-index N` to run just MN. The older `--convergence` option
+remains supported; `--stage figures` simply regenerates the existing
+combined convergence plots without invoking Code_Aster or deleting results.
+
+
 This case now also supports the common C01-C03 stage interface described in
 [COMMANDS.md](../../COMMANDS.md):
 
