@@ -90,8 +90,6 @@ def read_parameters():
     for k in ("ncpus","mpi_nbcpu","memory_limit_MB","time_limit_s"):
         if type(p["resources"][k]) is not int or p["resources"][k]<1:
             raise ValueError(f"Invalid resource: {k}")
-    if p["resources"]["mpi_nbcpu"]!=1:
-        raise ValueError("C03 initial version requires mpi_nbcpu=1 for reproducible output")
     return p
 
 
