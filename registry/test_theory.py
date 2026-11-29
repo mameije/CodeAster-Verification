@@ -22,14 +22,14 @@ class TheoryTests(unittest.TestCase):
     def test_c01_equation_544(self):
         minimum = discrete_minimum("C01", PARAMS, MODELS["C01"]["search_limits"])
         self.assertEqual((minimum["m"], minimum["n"]), (1, 8))
-        self.assertAlmostEqual(minimum["value"], 730.64142655247, places=6)
-        self.assertEqual(minimum["unit"], "kPa")
+        self.assertAlmostEqual(minimum["value"], 0.73064142655247, places=9)
+        self.assertEqual(minimum["unit"], "MN/m2")
 
     def test_c02_equation_550(self):
         minimum = discrete_minimum("C02", PARAMS, MODELS["C02"]["search_limits"])
         self.assertEqual((minimum["m"], minimum["n"]), (3, 9))
         self.assertAlmostEqual(minimum["value"], 417.35431552768, places=6)
-        self.assertEqual(minimum["unit"], "MPa")
+        self.assertEqual(minimum["unit"], "MN/m2")
 
     def test_material_scaling_and_bounds(self):
         other = {**PARAMS, "E": PARAMS["E"] * 2}
@@ -55,8 +55,8 @@ class TheoryTests(unittest.TestCase):
             ):
                 dest.write_bytes(source.read_bytes())
             (reg / "cases.json").write_text(json.dumps({"schema_version": 1, "cases": [{
-                "id": "C02", "primary_reference": {"unit": "MPa"},
-                "result_column": "critical_stress_MPa", "output_to_reference_factor": 1,
+                "id": "C02", "primary_reference": {"unit": "MN/m2"},
+                "result_column": "critical_stress_MN_m2", "output_to_reference_factor": 1,
             }]}))
             run_id = "C02-20260101T000000Z-abcdef"
             folder = root / "archive/C02" / run_id
@@ -89,7 +89,7 @@ class TheoryTests(unittest.TestCase):
             self.assertEqual(len(rows), 1)
             self.assertEqual(rows[0]["m"], "3")
             self.assertEqual(rows[0]["n"], "9")
-            self.assertEqual(rows[0]["unit"], "MPa")
+            self.assertEqual(rows[0]["unit"], "MN/m2")
             self.assertTrue((root / "archive/comparisons" / run_id / "report.md").exists())
             self.assertEqual((mesh / "C02_LBA_results.csv").read_bytes(),
                              b"load_factor,critical_stress_MPa\r\n419.9126627196923,419.9126627196923\r\n")
