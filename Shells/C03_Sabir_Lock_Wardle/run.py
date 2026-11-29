@@ -85,7 +85,7 @@ def read_parameters():
     spec = r["eigenvalues"]
     if type(spec["enabled"]) is not bool or type(spec["interval"]) is not int or spec["interval"]<1:
         raise ValueError("Invalid eigenvalue spectrum configuration")
-    if spec["geometric_stiffness"] not in ("NON","OUI") or type(spec["subspace_coefficient"]) is not int or spec["subspace_coefficient"]<2:
+    if type(spec["geometric_stiffness"]) is not bool or type(spec["subspace_coefficient"]) is not int or spec["subspace_coefficient"]<2:
         raise ValueError("Invalid CRIT_STAB parameters")
     for k in ("ncpus","mpi_nbcpu","memory_limit_MB","time_limit_s"):
         if type(p["resources"][k]) is not int or p["resources"][k]<1:

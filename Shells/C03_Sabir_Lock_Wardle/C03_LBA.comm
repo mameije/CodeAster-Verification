@@ -27,9 +27,9 @@ model = AFFE_MODELE(MAILLAGE=mesh, AFFE=_F(TOUT="OUI",
     PHENOMENE="MECANIQUE", MODELISATION="COQUE_3D"))
 section = AFFE_CARA_ELEM(MODELE=model,
     COQUE=_F(GROUP_MA="SHELL", EPAIS=t, VECTEUR=(1.,0.,0.)))
-steel = DEFI_MATERIAU(ELAS=_F(E=E, NU=nu))
+elastic_material = DEFI_MATERIAU(ELAS=_F(E=E, NU=nu))
 mat = AFFE_MATERIAU(MAILLAGE=mesh,
-    AFFE=_F(GROUP_MA="SHELL", MATER=steel))
+    AFFE=_F(GROUP_MA="SHELL", MATER=elastic_material))
 # Wardle: straight hinged edges; axial rotation DRX remains free.
 supports = AFFE_CHAR_MECA(MODELE=model, DDL_IMPO=_F(
     GROUP_NO="HINGE", DX=0., DY=0., DZ=0., DRY=0., DRZ=0.))

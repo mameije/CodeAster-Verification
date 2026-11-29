@@ -60,6 +60,8 @@ def check(model, size):
         assert all(len(el)==9 for el in elements)
         internals={el[8] for el in elements}
         assert center not in internals
+        # The loaded point must be a structural QUAD9 corner, not node 9.
+        assert any(center in el[:4] for el in elements)
         assert internals.isdisjoint(groups["PILOT_NODES"])
         assert model=="quarter" or "SYM_AXIAL" not in content
         if model=="quarter":
