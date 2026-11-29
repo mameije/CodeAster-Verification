@@ -1,6 +1,6 @@
 {
   "description": "C03 | Sabir-Lock (1972), Sze et al. (2004), Wardle (2006)",
-  "units": "MN-m (1 MN/m2 = 1 MPa)",
+  "units": "MN-m-s",
   "geometry": {
     "radius_m": 2.54,
     "length_m": 0.508,
