@@ -4,7 +4,7 @@
 Reference: Brush and Almroth (1975), Chapter 5, Section 5.5a.
 Native Code_Aster workflow:
     MECA_STATIQUE -> SIEF_ELGA -> RIGI_MECA/RIGI_GEOM -> CALC_MODES
-Units: MN, m, MPa (1 MN/m^2 = 1 MPa).
+Units: MN-m-s (pressure, stress and Young's modulus in MN/m^2).
 """
 from code_aster.Commands import *
 from pathlib import Path
@@ -24,8 +24,10 @@ workdir = Path(__file__).resolve().parent
 case_data = json.loads((workdir / "case.json").read_text(encoding="utf-8"))
 D, H, t, E, nu, pressure_ref = (
     float(case_data[key]) for key in
-    ("D", "H", "t", "E", "nu", "reference_pressure_MPa")
+    ("D", "H", "t", "E", "nu", "reference_pressure_MN_m2")
 )
+if case_data.get("units") != "MN-m-s":
+    raise ValueError("This benchmark requires MN-m-s units")
 num_modes = int(case_data["num_modes"])
 if not (D > 0 and H > 0 and t > 0 and E > 0 and pressure_ref > 0 and -1 < nu < 0.5):
     raise ValueError("Invalid geometry, material or reference load")
@@ -96,7 +98,7 @@ rx, ry, rz = [float(reaction_row[key]) for key in ("DX", "DY", "DZ")]
 if MPI_RANK == 0:
     write_csv(workdir / "C01_LA_results.csv",
         ("Rx_bottom_MN", "Ry_bottom_MN", "Rz_bottom_MN",
-         "D_m", "H_m", "t_m", "reference_pressure_MPa"),
+         "D_m", "H_m", "t_m", "reference_pressure_MN_m2"),
         [(rx, ry, rz, D, H, t, pressure_ref)])
 print("LA: bottom reactions [MN]:", rx, ry, rz)
 
@@ -181,7 +183,7 @@ if not mode_pairs:
 if MPI_RANK == 0:
     write_csv(workdir / "C01_LBA_results.csv",
         ("positive_mode", "NUME_ORDRE", "load_factor",
-         "critical_pressure_MPa"),
+         "critical_pressure_MN_m2"),
         [(i, order, mu, mu * pressure_ref)
          for i, (mu, order) in enumerate(mode_pairs, 1)])
 
@@ -190,11 +192,12 @@ IMPR_RESU(FORMAT="MED", PROC0="OUI", UNITE=81,
 if MPI_RANK == 0:
     write_json(workdir / "C01_metadata.json", {
         "id": case_data["id"],
+        "units": case_data["units"],
         "D": D, "H": H, "t": t, "E": E, "nu": nu,
-        "reference_pressure_MPa": pressure_ref,
+        "reference_pressure_MN_m2": pressure_ref,
         "num_modes": len(mode_pairs),
         "first_eigenvalue": mode_pairs[0][0],
-        "critical_pressure_MPa": mode_pairs[0][0] * pressure_ref,
+        "critical_pressure_MN_m2": mode_pairs[0][0] * pressure_ref,
         "boundary_conditions": "DX=DY=0 at both ends; one bottom DZ=0; free rotations",
         "loading": "uniform non-follower radial pressure",
     })
