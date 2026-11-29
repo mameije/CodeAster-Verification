@@ -10,7 +10,7 @@
         "LA",
         "LBA"
       ],
-      "status": "Benchmarked",
+      "status": "Verified",
       "reference_source": "Brush and Almroth (1975), Chapter 5, section 5.5a; Donnell approximation",
       "primary_reference": {
         "quantity": "critical_pressure",
@@ -31,7 +31,9 @@
         "provenance": "Historical report in VERIFICATION_CASES.md; no archived numerical run",
         "archive_run_id": null
       },
-      "approved_run_ids": []
+      "approved_run_ids": [
+        "C01-20261126T164332Z-b9740e"
+      ]
     },
     {
       "id": "C02",
@@ -42,7 +44,7 @@
         "LA",
         "LBA"
       ],
-      "status": "Benchmarked",
+      "status": "Verified",
       "reference_source": "Brush and Almroth (1975), Chapter 5, section 5.5b, equations (5.50) and (5.52)",
       "primary_reference": {
         "quantity": "critical_axial_stress",
@@ -61,7 +63,9 @@
       "result_column": "critical_stress_MN_m2",
       "output_to_reference_factor": 1,
       "historical_evidence": null,
-      "approved_run_ids": []
+      "approved_run_ids": [
+        "C02-20261126T155920Z-9e1d93"
+      ]
     }
   ],
   "units": "MN-m-s"

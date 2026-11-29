@@ -5,9 +5,9 @@
 **Institution:** Universidad Nacional de Córdoba, Argentina.  
 **Reference environment:** Code_Aster 18.1.8, Ubuntu 22.04.5 LTS (WSL 2), Python 3.11.17.  
 **Documentation:** [Installation](../../INSTALLATION.md) · [Verification status](../../VERIFICATION_CASES.md).  
-**Last reviewed:** 26 November 2026.
+**Last reviewed:** 29 November 2026.
 
-**Status: Benchmarked; five-mesh comparison documented; formal verification pending explicit acceptance criteria.**
+**Status: Verified — critical pressure only.** The M05 difference from the evaluated Brush reference is **−0.211%** and the M04-to-M05 change is approximately **0.0075%**. The scientific maintainer accepts this as satisfactory agreement for the stated benchmark; mode-shape identity is not claimed.
 
 ## Purpose and reference
 
@@ -148,7 +148,7 @@ and font setup.
    circumferential waves.
 4. Compare critical pressures for successive meshes using the numerical
    `convergence.csv` table and both SVG plots.
-5. Specify numerical acceptance tolerances and the scope of agreement
+5. For any extended verification, specify additional acceptance tolerances and the scope of agreement
    between Donnell theory and COQUE_3D.
 
 **Status:** benchmark agreement is encouraging; no blanket verification
