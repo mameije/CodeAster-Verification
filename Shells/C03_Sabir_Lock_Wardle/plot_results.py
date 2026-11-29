@@ -6,6 +6,7 @@ Force and displacement are expressed in MN and m.
 """
 import argparse
 import csv
+import json
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parent
@@ -76,8 +77,31 @@ def draw(curves,index):
         print(f"Plot: {target}")
 
 
+def draw_selected(indices, explicit=False):
+    """Draw every available requested mesh; an explicit missing mesh is an error."""
+    created=0
+    for index in indices:
+        try:
+            curves=read_curves(index)
+        except FileNotFoundError:
+            if explicit:
+                raise
+            print(f"SKIPPED: M{index:02d} has no trajectory CSVs",flush=True)
+            continue
+        draw(curves,index)
+        created+=1
+    if not created:
+        raise FileNotFoundError("No trajectory CSVs found for any configured mesh")
+
+
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mesh-index",type=int,default=1)
+    parser.add_argument("--mesh-index",type=int,default=None,
+                        help="One mesh index; omitted means all configured meshes")
     options=parser.parse_args()
-    draw(read_curves(options.mesh_index),options.mesh_index)
+    sizes=json.loads((ROOT/"parameters.json").read_text(encoding="utf-8"))["mesh_sizes_m"]
+    indices=(list(range(1,len(sizes)+1)) if options.mesh_index is None
+             else [options.mesh_index])
+    if not indices or any(not 1<=index<=len(sizes) for index in indices):
+        parser.error("mesh-index is out of range")
+    draw_selected(indices,explicit=options.mesh_index is not None)
