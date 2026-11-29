@@ -70,7 +70,7 @@ supports = AFFE_CHAR_MECA(MODELE=model, DDL_IMPO=(
 
 # ----------------------------------------------------------------------
 # 04 | UNIFORM NON-FOLLOWER AXIAL COMPRESSION
-#      stress_ref is the positive magnitude of axial compression [MPa].
+#      stress_ref is the positive magnitude of axial compression [MN/m^2].
 #      Membrane force Nx = -stress_ref * t [MN/m].
 #      Bottom edge: +Z line force; top edge: -Z line force.
 #      The balanced loads are integrated on quadratic SEG3 edges using
