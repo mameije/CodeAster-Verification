@@ -256,6 +256,9 @@ in the current configuration). Specify `--mesh-index N` to select
 one mesh. For figures, omitting the index regenerates plots for each
 mesh that has available trajectory CSVs; no solver is invoked.
 
+The standalone `python3 plot_results.py` command follows the same
+all-mesh default and accepts `--mesh-index N` to select one mesh.
+
 **Required order for imperfect Riks:** `lba` → `imperfection` →
 `riks --imperfect`, all for the **same mesh**. The imperfection stage
 requires existing full-roof LBA results, and imperfect Riks requires
