@@ -16,43 +16,50 @@ numerical evidence and limitations **explicit and reproducible**.
 
 The project is intended for researchers, instructors and graduate students.
 It contains two **linear analysis / linear buckling analysis (LA/LBA)**
-benchmarks for complete circular cylinders and a third **geometrically
-nonlinear shell benchmark in preparation** (C03, Sabir–Lock–Wardle).
-Columns and plates are reserved for future cases.
+benchmarks for complete circular cylinders and a **geometrically nonlinear
+shell benchmark** (C03, Sabir–Lock–Wardle) with quarter/full and
+perfect/imperfect equilibrium paths. Columns and plates are reserved
+for future cases.
 
 ## Available benchmarks
 
-Both cases use native Code_Aster `COQUE_3D` shell modeling with
-`QUAD9` elements. The comparison values below are from the **finest
-mesh (M05)** in a five-mesh refinement study. The reference is the
-evaluated discrete analytical prediction from Brush and Almroth (1975).
+The three cases use native Code_Aster `COQUE_3D` shell modeling with
+`QUAD9` elements. C01/C02 results are from the **finest mesh M05** in
+five-mesh refinement studies. C03 results are **M02**, with the first
+local maximum of each available converged GNIA-Riks trajectory.
 
-| Case | Loading | Code_Aster, M05 | Analytical reference | Difference | Review status |
-| --- | --- | ---: | ---: | ---: | --- |
-| [C01 — Radial pressure](Shells/C01_Radial_Pressure/README.md) | Uniform external radial pressure | 0.729098 MN/m² | 0.730641 MN/m² | −0.211% | **Benchmarked** |
-| [C02 — Axial compression](Shells/C02_Axial_Compression/README.md) | Uniform axial compression | 403.303 MN/m² | 417.354 MN/m² | −3.367% | **Benchmarked** |
+| Case / quantity | Code_Aster | Independent reference | Difference | Review status |
+| --- | ---: | ---: | ---: | --- |
+| [C01 — Radial pressure, M05](Shells/C01_Radial_Pressure/README.md), critical pressure (MN/m²) | 0.729098 | 0.730641 (Brush and Almroth, Eq. 5.44) | **−0.211%** | **Verified — critical value** |
+| [C02 — Axial compression, M05](Shells/C02_Axial_Compression/README.md), critical stress (MN/m²) | 403.303 | 417.354 (Brush and Almroth, Eq. 5.50) | **−3.367%** | **Verified — critical value** |
+| [C03 — Quarter perfect, M02](Shells/C03_Sabir_Lock_Wardle/README.md), first load maximum (MN) | 0.000579047 | 0.000585900 (Sze et al., Table 9d) | **−1.170%** | **Benchmarked** |
+| [C03 — Full perfect, M02](Shells/C03_Sabir_Lock_Wardle/README.md), first load maximum (MN) | 0.000582366 | 0.000585900 (Sze et al., symmetric path) | **−0.603%** | **Benchmarked** |
+| [C03 — Full imperfect, M02](Shells/C03_Sabir_Lock_Wardle/README.md), first load maximum (MN) | 0.000508262 | ≈0.000520 (Wardle, asymmetric branch) | **≈−2.257%** | **Benchmarked** |
 
+**Acceptance and scope.** The scientific maintainer accepts the
+reported deviations for C01/C02 as satisfactory numerical verification
+of the **critical values for the specified benchmark geometries,
+materials, loads and restraints**. Successive M04/M05 critical values
+differ by approximately 0.0075% (C01) and 0.0091% (C02).
+This acceptance does not assert equality of numerical/theoretical
+buckling modes, nor general certification of Code_Aster.
 
+For C03, Sze et al. (2004), §3.8, Table 9d report 0.000585900 MN at
+central displacement 0.012892 m for the isotropic 0.00635 m roof.
+The full-perfect value is compared against the same **symmetric**
+reference. The ≈0.000520 MN Wardle value characterizes the asymmetric
+branch only approximately; a maximum of an **imperfect** model is not
+identical to the bifurcation load of a **perfect** model.
+C03's full-model M02 first LBA mode is reported as antisymmetric with
+linear critical load 0.000664597 MN, distinct from GNIA-Riks limits.
 
-The new [C03 — Sabir–Lock–Wardle](Shells/C03_Sabir_Lock_Wardle/README.md)
-is currently **Prepared**, not Benchmarked: a hinged cylindrical roof with
-quarter/full models, LBA, modal imperfection and GNIA-Riks. It provides
-central-point and free-edge load–deflection histories, nominal arc-length
-tracking and optional tangent-stability eigenvalues. No C03 numerical result
-has yet been validated.
-
-The full **M01–M05 convergence tables**, reference equations, run IDs
-and scientific qualifications appear in
-[VERIFICATION_CASES.md](VERIFICATION_CASES.md). The underlying
-numerical/theoretical comparison records are included in the tracked
-[registry/comparisons.csv](registry/comparisons.csv).
-
-**Benchmarked does not mean Verified.** The numerical values show
-comparisons and mesh-refinement trends, but do not establish formal
-acceptance tolerances or certify Code_Aster for general use. In
-particular, the theoretical minimum and the smallest positive
-finite-element eigenvalue are compared without automatically asserting
-that their buckling mode shapes coincide.
+See [VERIFICATION_CASES.md](VERIFICATION_CASES.md) for the complete
+C01/C02 five-mesh tables, C03 M02 trajectory peaks and LBA data,
+run-specific parameters, reference definitions and the precise scope
+of acceptance. C01/C02 numerical/theoretical comparisons and reviewed
+run IDs are recorded in [registry/comparisons.csv](registry/comparisons.csv).
+The supplied C03 M02 numerical evidence is documented in the register
+but has not been added to that LA/LBA-only comparison CSV.
 
 ## Getting started
 
@@ -78,7 +85,7 @@ example run is:
 ```bash
 micromamba activate aster-mpi
 cd Shells/C01_Radial_Pressure
-python3 run.py --convergence
+python3 run.py --stage lba
 ```
 
 For axial compression, start from the repository root and use
@@ -143,4 +150,4 @@ provided without a warranty of accuracy or fitness for a particular
 engineering design. Users must independently assess model
 assumptions, numerical convergence and applicable design standards.
 
-**Documentation updated:** 26 November 2026.
+**Documentation updated:** 29 November 2026.
