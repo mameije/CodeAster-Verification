@@ -69,6 +69,29 @@ class ArchiveUtilsTests(unittest.TestCase):
             self.assertEqual(s[0]["mesh_count"], 2)
             self.assertEqual(s[0]["finest_mesh"], "M05")
             self.assertEqual(s[0]["note"], "First run")
+        self.assertEqual(s[0]["unit"], "MN/m2")
+
+    def test_legacy_kpa_summary_normalizes_without_modifying_manifest(self):
+        with tempfile.TemporaryDirectory() as temp:
+            archive = Path(temp)
+            run = archive / "C01" / "C01-20260101T120000Z-abc123"
+            run.mkdir(parents=True)
+            manifest_path = run / "manifest.json"
+            manifest_path.write_text(json.dumps({
+                "run_id": run.name, "case_id": "C01",
+                "captured_utc": "2026-01-01T12:00:00+00:00",
+                "case_status_at_capture": "Benchmarked",
+                "results": [{"mesh": "M01", "nominal_size_m": .15,
+                             "critical_value": 729.098, "unit": "kPa",
+                             "reference_value": 730.6414265524669,
+                             "difference_pct": -.211}],
+            }))
+            previous = manifest_path.read_bytes()
+            summary = summary_rows(archive, {"C01": {}})
+            self.assertEqual(summary[0]["unit"], "MN/m2")
+            self.assertAlmostEqual(summary[0]["critical_value"], .729098)
+            self.assertAlmostEqual(summary[0]["reference_value"], .7306414265524669)
+            self.assertEqual(manifest_path.read_bytes(), previous)
 
 
 if __name__ == "__main__":
