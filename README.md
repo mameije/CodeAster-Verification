@@ -52,6 +52,12 @@ branch only approximately; a maximum of an **imperfect** model is not
 identical to the bifurcation load of a **perfect** model.
 C03's full-model M02 first LBA mode is reported as antisymmetric with
 linear critical load 0.000664597 MN, distinct from GNIA-Riks limits.
+The supplied M01/M02 load–central-displacement SVGs additionally show
+**first local peak-load changes below 0.17%** across the two meshes:
+−0.0852% (quarter perfect), −0.1621% (full perfect), and −0.0084%
+(full imperfect). M01 values are approximate vector-SVG extractions;
+the complete nonlinear displacement trajectories are not asserted to
+have converged.
 
 See [VERIFICATION_CASES.md](VERIFICATION_CASES.md) for the complete
 C01/C02 five-mesh tables, C03 M02 trajectory peaks and LBA data,
