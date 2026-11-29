@@ -1,6 +1,6 @@
 """Brush & Almroth (1975), cylindrical-shell Donnell equations (5.44, 5.50).
 
-Independent reference calculations in MN-m-MPa; no Code_Aster imports.
+Independent reference calculations in MN-m-s; all pressures/stresses in MN/m^2.
 An integer-mode search is *bounded*: results are not certified global minima.
 """
 from __future__ import annotations
@@ -21,7 +21,7 @@ def _parameters(data):
 
 
 def critical_value(case_id: str, params: dict, m: int, n: int) -> float:
-    """Evaluate one integer wave pair; C01 in kPa, C02 in MPa.
+    """Evaluate one integer wave pair; both C01 and C02 in MN/m^2.
 
     C01: Brush Eq. (5.44), p*a = ...; C02: Eq. (5.50), P/(2*pi*a) = ...
     The pre-buckling field and simple supports are those assumed in the book.
@@ -39,16 +39,16 @@ def critical_value(case_id: str, params: dict, m: int, n: int) -> float:
     membrane = young * thickness / (1 - nu * nu)
     flexural = young * thickness**3 / (12 * (1 - nu * nu))
     if case_id == "C01":
-        pressure_mpa = (
+        pressure_mn_m2 = (
             total**2 / n**2 * flexural / radius**2
             + wave_sq**2 / (n**2 * total**2) * (1 - nu**2) * membrane
         ) / radius
-        return pressure_mpa * 1000  # kPa
-    axial_mpa = (
+        return pressure_mn_m2
+    axial_mn_m2 = (
         total**2 / wave_sq * flexural / radius**2
         + wave_sq / total**2 * (1 - nu**2) * membrane
     ) / thickness
-    return axial_mpa
+    return axial_mn_m2
 
 
 def discrete_minimum(case_id: str, params: dict, limits: dict, keep: int = 10) -> dict:
@@ -72,7 +72,7 @@ def discrete_minimum(case_id: str, params: dict, limits: dict, keep: int = 10) -
         raise ValueError("Best mode is at the upper search boundary; increase limits")
     return {
         "value": value,
-        "unit": "kPa" if case_id == "C01" else "MPa",
+        "unit": "MN/m2",
         "m": m,
         "n": n,
         "bounds": {"m_min": mn[0], "m_max": mn[1],
