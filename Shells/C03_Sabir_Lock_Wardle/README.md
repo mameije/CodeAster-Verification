@@ -1,7 +1,10 @@
 # C03 — Sabir–Lock–Wardle cylindrical roof benchmark
 
-**Status: Prepared.** First implementation; not yet run or validated with
-Code_Aster 18.1.8. This case is not classified as *Benchmarked* or *Verified*.
+**Status: Benchmarked (M02).** The first local load maxima of the
+quarter/full perfect and full-imperfect GNIA-Riks paths have been
+compared with Sze et al. (2004) and Wardle (2006); the full-model M02
+LBA spectrum has also been recorded. This is a comparison of available
+results, not a claim of convergence across all configured meshes.
 
 This independent benchmark studies geometric nonlinear behavior and
 asymmetric bifurcation in a hinged cylindrical roof. The symmetric
@@ -231,22 +234,45 @@ The SVG files compare available full/quarter equilibrium paths
 as force versus central displacement and force versus nominal
 arc-length parameter. No curve interpolation is performed.
 
-## Reference comparison and validation status
+## Reference comparison and verification status
 
-Sze et al. provide symmetric equilibrium-path values in Table 9.
-Wardle reports a full-roof asymmetric bifurcation at approximately
-0.000510 MN and a subsequent maximum near 0.000520 MN; the constrained symmetric
-path has a higher maximum near 0.000580 MN. These are reference results,
-**not yet results reproduced by this Code_Aster implementation**.
+The **first local load maxima** among the saved converged M02 Riks
+states, compared with the published reference values, are:
 
-Before upgrading the case to *Benchmarked*, verify LBA mode shapes,
-support conditions and reactions, MED mode recovery, imperfect-mesh
-amplitude, Riks convergence and signs, the arc-length parameter,
-tangent-stability output, and mesh convergence. Compare computed
-load–deflection curves with both Sze and Wardle.
+| Model | First local maximum (MN) | Central displacement (m) | Published reference (MN) | Difference |
+| --- | ---: | ---: | ---: | ---: |
+| Quarter perfect | 0.000579047247 | 0.012443495 | **0.000585900** (Sze et al., Table 9d) | **−1.170%** |
+| Full perfect | 0.000582366169 | 0.012830814 | 0.000585900 (symmetric path) | **−0.603%** |
+| Full imperfect, $\delta_0/t=0.01$ | 0.000508262465 | 0.010553414 | ≈0.000520 (Wardle's asymmetric branch) | **≈−2.257%** |
 
-No Code_Aster 18.1.8 numerical run has been performed as part
-of this initial implementation review.
+Sze et al. (2004), Table 9d, give the isotropic 6.35 mm roof's
+first maximum as $P/P_{\max}=0.1953$ with $P_{\max}=0.003$ MN,
+at $w_c=0.012892$ m. The model with a 1% nominal modal imperfection
+exhibits a first maximum approximately **12.725% lower** than the
+perfect full model. The comparison to the approximate Wardle maximum
+is indicative of the lower asymmetric path: an imperfect-model limit
+is **not** the perfect model's exact bifurcation load.
+
+For full-model M02 LBA, the first positive eigenvalue is
+$\mu_1=0.664596999245$; its linear critical force is
+$0.000664596999245$ MN. The supplied first mode was identified as
+**antisymmetric** and was used as the imperfection shape
+(`mode_positive=1`, nominal `amplitude_over_t=0.01`).
+This linear load is not a nonlinear limit-point prediction.
+The complete nine-value LBA spectrum is tabulated in
+[VERIFICATION_CASES.md](../../VERIFICATION_CASES.md).
+
+The supplied Riks histories used `total_arc_length_m=0.025` and
+`max_arc_step_m=0.001`, with 200 maximum steps and automatic
+step adaptation; all three ended at 0.025 m. These parameters
+describe those **specific runs** and need not match later defaults
+in `parameters.json`. The measured imperfection amplitude from
+`C03_Imperfection.json` has not been independently audited.
+
+**State: Benchmarked.** M02 agreement with the published symmetric
+and asymmetric responses is documented. The remaining M01–M02
+nonlinear mesh comparison and optional tangent-eigenvalue study are
+separate tasks and do not invalidate these M02 comparisons.
 
 ## Standard command interface
 
