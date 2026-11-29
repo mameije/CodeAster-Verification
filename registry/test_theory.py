@@ -50,6 +50,7 @@ class TheoryTests(unittest.TestCase):
             theory = reg / "theory"; theory.mkdir()
             for source, dest in (
                 (Path(__file__).parent / "compare.py", reg / "compare.py"),
+                (Path(__file__).parent / "unit_system.py", reg / "unit_system.py"),
                 (Path(__file__).parent / "theory/brush_1975.py", theory / "brush_1975.py"),
                 (Path(__file__).parent / "theory/models.json", theory / "models.json"),
             ):
