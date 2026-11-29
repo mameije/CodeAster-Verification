@@ -24,11 +24,11 @@ def parse_mesh(path):
     return sections
 
 
-def check(model, size):
+def check(model, mesh_size):
     g={"radius_m":2.54,"length_m":0.508,"half_angle_rad":0.1}
     with tempfile.TemporaryDirectory() as tmp:
         path=Path(tmp)/"shell.mail"
-        stats=generate_mesh(path,g,size,model)
+        stats=generate_mesh(path,g,mesh_size,model)
         content=parse_mesh(path)
         coords={}
         for line in content["COOR_3D"]:
@@ -66,11 +66,11 @@ def check(model, size):
         assert model=="quarter" or "SYM_AXIAL" not in content
         if model=="quarter":
             assert "SYM_AXIAL" in content and "SYM_CIRC" in content
-        print(f"OK {model} h={size}: {stats['QUAD9']} QUAD9, "
+        print(f"OK {model} MeshSize={mesh_size:g} m: {stats['QUAD9']} QUAD9, "
               f"{stats['pilot_nodes']} controllable nodes")
 
 
 if __name__=="__main__":
     for variant in ("full","quarter"):
-        for h in (0.05,0.025):
-            check(variant,h)
+        for mesh_size in (0.05,0.025):
+            check(variant,mesh_size)
