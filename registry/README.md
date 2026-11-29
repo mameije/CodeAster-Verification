@@ -2,6 +2,10 @@
 
 This **administrative** module is separate from the student benchmarks. It does not import or edit any of the `run.py`, `.comm`, `generate_mesh.py` or `parameters.json` files under `Shells/`. It uses Python's standard library and does not invoke Code_Aster.
 
+## Units
+
+All newly generated summaries, CSV tables, and theoretical comparisons use **MN–m–s**, with stresses and pressures in **MN/m²**. Archived solver snapshots remain immutable; the registry converts legacy pressure/stress units while reading them. It never relabels an old numerical value without conversion.
+
 ## Sources of truth
 
 - `registry/cases.json` (tracked in Git): scientific references and the **current scientific review state** of C01 and C02. Only reviewed changes to case status and `approved_run_ids` should be committed.
@@ -10,7 +14,7 @@ This **administrative** module is separate from the student benchmarks. It does 
 - `registry/runs.csv` (local, not tracked): **rebuildable detailed index**, one row per mesh found in each archived execution. Includes the run note, numerical values, comparison columns and mesh details.
 - `registry/run_summary.csv` (local, not tracked): **rebuildable navigation index**, one row per archived run, including its note, mesh count and the finest available mesh. This is a navigation convenience, **not a proof of convergence**.
 
-The C01 historical value (734.883 kPa for 240 QUAD9) remains **historical evidence only** in `cases.json`: it is *not* presented as a restorable run. Both C01 and C02 now have five-mesh numerical/theoretical comparison rows in the tracked `registry/comparisons.csv`. Original solver artifacts remain in the local archives, not Git. Neither case has any `approved_run_ids` yet.
+The C01 historical value (0.734883 MN/m² for 240 QUAD9) remains **historical evidence only** in `cases.json`: it is *not* presented as a restorable run. Both C01 and C02 now have five-mesh numerical/theoretical comparison rows in the tracked `registry/comparisons.csv`. Original solver artifacts remain in the local archives, not Git. Neither case has any `approved_run_ids` yet.
 
 ## Commands
 
