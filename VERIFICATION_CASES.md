@@ -38,10 +38,10 @@ It is not a certification of Code_Aster for arbitrary structural problems.
 **Source:** Brush and Almroth, *Buckling of Bars, Plates, and Shells*
 (1975), Chapter 5, §5.5a, Eq. (5.44).
 
-The benchmark cylinder has \(D=1.016\) m, \(H=0.508\) m,
-\(t=0.00508\) m, \(E=68,947.57293168\) MN/m² and \(\nu=0.3\).
+The benchmark cylinder has $D=1.016$ m, $H=0.508$ m,
+$t=0.00508$ m, $E=68,947.57293168$ MN/m² and $\nu=0.3$.
 The discrete Brush equation, evaluated for the configured geometry and
-searched wave numbers, gives **0.7306414266 MN/m²** at \(m=1,\ n=8\).
+searched wave numbers, gives **0.7306414266 MN/m²** at $m=1,\ n=8$.
 The older rounded reference of approximately 0.73084 MN/m² is kept distinct.
 
 **Archived comparison:** `C01-20261126T164332Z-b9740e`.
@@ -64,7 +64,7 @@ critical value**; it does not establish an acceptance tolerance.
 **Historical mode check:** a different, earlier 240-QUAD9 mesh with
 0.08 m nominal size gave 0.734883 MN/m² versus the approximately
 0.73084 MN/m² rounded Brush reference (+0.553%). For that earlier run,
-the observed buckling mode was \(m=1,\ n=8\). It is *not* one of
+the observed buckling mode was $m=1,\ n=8$. It is *not* one of
 the five meshes in the table, and its mode identification must not
 be attributed automatically to M05.
 
@@ -81,7 +81,7 @@ Eqs. (5.50) and (5.52), Figs. 5.8 and 5.9.
 The same geometry and material are used. The classical Donnell critical
 compressive-stress magnitude from Eq. (5.52) is approximately
 **417.290 MN/m²**. Discrete minimization of Eq. (5.50) gives
-**417.3543155 MN/m²** at theoretical wave counts \(m=3,\ n=9\).
+**417.3543155 MN/m²** at theoretical wave counts $m=3,\ n=9$.
 
 **Archived comparison:** `C02-20261126T155920Z-9e1d93`.
 The table compares the **smallest positive numerical LBA eigenvalue**
@@ -101,7 +101,7 @@ refinements, while remaining about 3.37% below the idealized Brush
 minimum. Agreement between successive meshes and agreement with an
 analytical theory are **different checks**.
 
-The \(m=3,\ n=9\) values identify the **theoretical minimizer**;
+The $m=3,\ n=9$ values identify the **theoretical minimizer**;
 they are *not* an automatic identification of the numerical first
 eigenmode. Several axial-compression buckling eigenvalues are closely
 spaced. Another C02 archive, `C02-20261126T161313Z-6e70da`,
