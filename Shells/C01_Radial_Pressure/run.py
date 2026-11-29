@@ -1,13 +1,14 @@
 # -*- coding: utf-8 -*-
-"""Prepare and run C01 meshes locally, or regenerate convergence plots.
+"""Prepare LA/LBA analyses and generate plots using the common C01-C03 CLI.
 
 Commands:
-  python3 run.py --mesh-index 4
-  python3 run.py --convergence
-  python3 run.py --plots-only
-  python3 run.py --convergence --prepare-only
+  python3 run.py --stage lba --mesh-index 4
+  python3 run.py --stage figures
+  python3 run.py --stage lba --convergence
+  python3 run.py --stage lba --mesh-index 4 --prepare-only
 
-Only preparation and solver execution clear results/. --plots-only never does.
+Legacy invocations without --stage, and --plots-only, remain supported.
+LA/LBA execution still resets results/; --stage figures never deletes it.
 """
 from __future__ import annotations
 import argparse
@@ -224,6 +225,10 @@ def plots_only():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--stage", choices=("lba", "figures", "all"),
+                        default="all",
+                        help="lba: LA/LBA; figures: existing convergence SVGs; "
+                             "all: LA/LBA with its usual postprocessing")
     options = parser.add_mutually_exclusive_group()
     options.add_argument("--mesh-index", type=int, default=None)
     options.add_argument("--convergence", action="store_true")
@@ -231,9 +236,14 @@ def main():
     parser.add_argument("--prepare-only", action="store_true")
     parser.add_argument("--aster", default="run_aster")
     args = parser.parse_args()
-    if args.plots_only:
-        if args.prepare_only:
-            parser.error("--plots-only is incompatible with --prepare-only")
+    # Figure generation must not require Code_Aster or change numerical files.
+    # --plots-only is the backwards-compatible spelling.
+    if args.plots_only or args.stage == "figures":
+        if args.prepare_only or args.convergence:
+            parser.error("figures cannot be combined with --prepare-only or --convergence")
+        if args.mesh_index is not None:
+            print("NOTE: convergence figures combine all available meshes; "
+                  "--mesh-index does not filter them.", flush=True)
         plots_only()
         return
 
