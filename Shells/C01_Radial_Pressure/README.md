@@ -153,3 +153,19 @@ and font setup.
 
 **Status:** benchmark agreement is encouraging; no blanket verification
 claim is made for Code_Aster or other boundary/loading formulations.
+
+## Standard command interface
+
+This case now also supports the common C01-C03 stage interface described in
+[COMMANDS.md](../../COMMANDS.md):
+
+```bash
+python3 run.py --stage lba --mesh-index 4
+python3 run.py --stage figures
+python3 run.py --stage lba --convergence
+```
+
+The existing commands without `--stage` and the `--plots-only` option
+remain supported. `--stage figures` only reads `results/convergence.csv`
+and does not execute Code_Aster or delete prior results. LA/LBA runs retain
+their original case-wide `results/` cleanup behavior.
