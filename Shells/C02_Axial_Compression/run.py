@@ -190,6 +190,13 @@ def plot(rows, required=False):
     plt.rcParams["font.family"] = "serif"
     plt.rcParams["font.serif"] = ["Latin Modern Roman", "DejaVu Serif"]
     plt.rcParams["svg.fonttype"] = "none"
+    # Increase the title, axis labels and tick labels by 2 pt.
+    font_increase_pt = 2
+    font_keys = ("font.size", "axes.titlesize", "axes.labelsize",
+                 "xtick.labelsize", "ytick.labelsize", "legend.fontsize")
+    plt.rcParams.update({key: font_manager.FontProperties(
+        size=plt.rcParamsDefault[key]).get_size_in_points() + font_increase_pt
+        for key in font_keys})
     if not any(f.name == "Latin Modern Roman" for f in font_manager.fontManager.ttflist):
         print("NOTE: Latin Modern Roman unavailable; using a fallback", flush=True)
 
