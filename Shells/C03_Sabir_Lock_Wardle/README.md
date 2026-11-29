@@ -178,6 +178,17 @@ mesh sizes, LBA mode count, imperfection settings, Riks parameters,
 and Code_Aster resources. No program files from C01, C02, Viento,
 or any other case are needed. Each case is self-contained.
 
+### MPI and OpenMP resources
+
+The `resources` settings `mpi_nbcpu` and `ncpus` are independently
+configurable positive integers; no single-MPI-process restriction applies.
+For instance, `mpi_nbcpu=4` and `ncpus=1` request four MPI processes
+with one OpenMP thread each. The runner writes these values to the generated
+Code_Aster `.export` file. MPI execution has not yet been validated for all
+C03 stages. Inspect the Code_Aster logs and numerical results when testing
+new process/thread configurations.
+
+
 ## Output files
 
 Outputs are kept under the local, Git-ignored `results/` directory:
