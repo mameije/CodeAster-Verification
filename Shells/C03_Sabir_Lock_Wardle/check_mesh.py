@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Comprobaciones de malla C03 sin invocar Code_Aster."""
+"""C03 mesh checks that do not invoke Code_Aster."""
 import math
 import tempfile
 from pathlib import Path
@@ -49,7 +49,7 @@ def check(model, size):
             abs_tol=1e-13)
         assert len(groups["HINGE"])==((2 if model=="full" else 1)*
                                      (2*stats["axial_elements"]+1))
-        # Los centros QUAD9 no deben aparecer en el grupo piloto.
+        # Internal QUAD9 nodes must not appear in the arc-length control group.
         elements=[]
         lines=content["QUAD9"]
         for k in range(0,len(lines),2):
@@ -65,7 +65,7 @@ def check(model, size):
         if model=="quarter":
             assert "SYM_AXIAL" in content and "SYM_CIRC" in content
         print(f"OK {model} h={size}: {stats['QUAD9']} QUAD9, "
-              f"{stats['pilot_nodes']} nodos pilotables")
+              f"{stats['pilot_nodes']} controllable nodes")
 
 
 if __name__=="__main__":

@@ -20,20 +20,20 @@
   },
   "riks": {
     "step_mode": "AUTO",
-    "arco_total_m": 0.5,
-    "paso_inicial_m": 0.0005,
-    "paso_fijo_m": 0.002,
-    "paso_min_m": 0.00001,
-    "paso_max_m": 0.01,
-    "pasos_max": 3000,
-    "coef_mult": 1.0,
-    "iter_rapida": 4,
-    "aumento_pct": 25.0,
-    "iter_glob_maxi": 20,
-    "resi_glob_rela": 1e-6,
-    "subd_pas": 2,
-    "subd_niveau": 5,
-    "pilotage": {
+    "total_arc_length_m": 0.5,
+    "initial_arc_step_m": 0.0005,
+    "fixed_arc_step_m": 0.002,
+    "min_arc_step_m": 0.00001,
+    "max_arc_step_m": 0.01,
+    "max_steps": 3000,
+    "arc_scale_factor": 1.0,
+    "fast_newton_iterations": 4,
+    "step_increase_percent": 25.0,
+    "max_newton_iterations": 20,
+    "relative_residual_tolerance": 1e-6,
+    "failure_subdivision_count": 2,
+    "failure_subdivision_levels": 5,
+    "arc_length_control": {
       "nodes": "all",
       "include_rotations": false,
       "characteristic_length_m": null
@@ -41,8 +41,8 @@
     "eigenvalues": {
       "enabled": false,
       "interval": 1,
-      "rigi_geom": "NON",
-      "coef_dim_espace": 5
+      "geometric_stiffness": "NON",
+      "subspace_coefficient": 5
     }
   },
   "resources": {

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""Ejecutor autocontenido C03 (MN-m). Sin supervisores KC ni dependencias de Viento.
+"""Self-contained C03 runner (MN-m). No KC supervisors or Viento dependencies.
 
-Ejemplos:
+Examples:
   python3 run.py --model full --stage all --mesh-index 1
   python3 run.py --model quarter --stage riks --mesh-index 1
   python3 run.py --model full --stage riks --imperfect --mesh-index 1
@@ -27,71 +27,71 @@ STAGES = ("lba", "imperfection", "riks")
 
 def valid_number(x, name, *, allow_zero=False):
     if isinstance(x, bool) or not isinstance(x, (int, float)):
-        raise ValueError(f"{name}: se requiere un numero")
+        raise ValueError(f"{name}: a numeric value is required")
     if not math.isfinite(x) or (x < 0 if allow_zero else x <= 0):
-        raise ValueError(f"{name}: valor fuera de rango")
+        raise ValueError(f"{name}: value is outside the valid range")
     return float(x)
 
 
 def read_parameters():
     p = json.loads((ROOT/"parameters.json").read_text(encoding="utf-8"))
     if p["units"] != "MN-m (1 MN/m2 = 1 MPa)":
-        raise ValueError("Convencion de unidades incompatible")
+        raise ValueError("Unsupported units convention")
     g, m, r = p["geometry"], p["material"], p["riks"]
     for key in ("radius_m", "length_m", "half_angle_rad", "thickness_m"):
         valid_number(g[key], key)
     if g["half_angle_rad"] >= math.pi/2 or g["thickness_m"] >= g["radius_m"]:
-        raise ValueError("Geometria de cubierta invalida")
+        raise ValueError("Invalid roof geometry")
     valid_number(m["E_MN_m2"],"E_MN_m2")
     if not -1 < m["nu"] < 0.5:
-        raise ValueError("Coeficiente de Poisson invalido")
+        raise ValueError("Invalid Poisson ratio")
     valid_number(p["reference_force_MN"],"reference_force_MN")
     if type(p["lba_num_modes"]) is not int or not 1 <= p["lba_num_modes"] <= 12:
-        raise ValueError("lba_num_modes: requiere 1..12")
+        raise ValueError("lba_num_modes must be between 1 and 12")
     sizes = p["mesh_sizes_m"]
     if not sizes or len(sizes)!=len(set(sizes)):
-        raise ValueError("Tamaños de malla vacios o repetidos")
+        raise ValueError("Mesh sizes must be nonempty and distinct")
     for size in sizes:
         valid_number(size,"mesh_sizes_m")
     imp = p["imperfection"]
     if type(imp["mode_positive"]) is not int or not 1<=imp["mode_positive"]<=p["lba_num_modes"]:
-        raise ValueError("Modo modal fuera del numero solicitado")
+        raise ValueError("The selected mode exceeds the requested LBA mode count")
     alpha = imp["amplitude_over_t"]
     if isinstance(alpha,bool) or not isinstance(alpha,(float,int)) or not math.isfinite(alpha) or alpha==0:
-        raise ValueError("amplitude_over_t debe ser real no nulo")
+        raise ValueError("amplitude_over_t must be a finite, nonzero real number")
     if r["step_mode"] not in ("AUTO","FIXED"):
-        raise ValueError("step_mode requiere AUTO o FIXED")
-    for key in ("arco_total_m","paso_inicial_m","paso_fijo_m",
-                "paso_min_m","paso_max_m","coef_mult","resi_glob_rela"):
+        raise ValueError("step_mode must be AUTO or FIXED")
+    for key in ("total_arc_length_m","initial_arc_step_m","fixed_arc_step_m",
+                "min_arc_step_m","max_arc_step_m","arc_scale_factor","relative_residual_tolerance"):
         valid_number(r[key],key)
-    valid_number(r["aumento_pct"],"aumento_pct",allow_zero=True)
-    if not r["paso_min_m"]<=r["paso_inicial_m"]<=r["paso_max_m"]<r["arco_total_m"]:
-        raise ValueError("Pasos adaptativos: minimo <= inicial <= maximo < total")
-    if r["paso_fijo_m"]>=r["arco_total_m"]:
-        raise ValueError("paso_fijo_m debe ser menor que arco_total_m")
-    for key in ("pasos_max","iter_rapida","iter_glob_maxi","subd_pas","subd_niveau"):
+    valid_number(r["step_increase_percent"],"step_increase_percent",allow_zero=True)
+    if not r["min_arc_step_m"]<=r["initial_arc_step_m"]<=r["max_arc_step_m"]<r["total_arc_length_m"]:
+        raise ValueError("Adaptive stepping requires min <= initial <= max < total")
+    if r["fixed_arc_step_m"]>=r["total_arc_length_m"]:
+        raise ValueError("fixed_arc_step_m must be smaller than total_arc_length_m")
+    for key in ("max_steps","fast_newton_iterations","max_newton_iterations","failure_subdivision_count","failure_subdivision_levels"):
         if type(r[key]) is not int or r[key]<1:
-            raise ValueError(f"{key} debe ser un entero positivo")
-    if math.ceil(r["arco_total_m"]/r["paso_fijo_m"])>r["pasos_max"]:
-        raise ValueError("pasos_max menor que numero de pasos fijos")
-    pil = r["pilotage"]
+            raise ValueError(f"{key} must be a positive integer")
+    if math.ceil(r["total_arc_length_m"]/r["fixed_arc_step_m"])>r["max_steps"]:
+        raise ValueError("max_steps is smaller than the number of fixed steps")
+    pil = r["arc_length_control"]
     if pil["nodes"] != "all" or type(pil["include_rotations"]) is not bool:
-        raise ValueError("Pilotaje: nodes=all e include_rotations booleano")
-    # La longitud caracteristica se documenta para interpretar la norma.
-    # LONG_ARC no admite un peso individual de rotaciones en NOM_CMP.
+        raise ValueError("Arc-length control requires nodes='all' and a boolean include_rotations")
+    # The characteristic length documents the rotational normalization scale.
+    # Native LONG_ARC NOM_CMP does not support component-specific weights.
     lc = pil.get("characteristic_length_m")
     if lc is not None:
         valid_number(lc,"characteristic_length_m")
     spec = r["eigenvalues"]
     if type(spec["enabled"]) is not bool or type(spec["interval"]) is not int or spec["interval"]<1:
-        raise ValueError("Configuracion de espectro invalida")
-    if spec["rigi_geom"] not in ("NON","OUI") or type(spec["coef_dim_espace"]) is not int or spec["coef_dim_espace"]<2:
-        raise ValueError("Parametros CRIT_STAB invalidos")
+        raise ValueError("Invalid eigenvalue spectrum configuration")
+    if spec["geometric_stiffness"] not in ("NON","OUI") or type(spec["subspace_coefficient"]) is not int or spec["subspace_coefficient"]<2:
+        raise ValueError("Invalid CRIT_STAB parameters")
     for k in ("ncpus","mpi_nbcpu","memory_limit_MB","time_limit_s"):
         if type(p["resources"][k]) is not int or p["resources"][k]<1:
-            raise ValueError(f"Recurso invalido: {k}")
+            raise ValueError(f"Invalid resource: {k}")
     if p["resources"]["mpi_nbcpu"]!=1:
-        raise ValueError("Primera version C03: mpi_nbcpu=1 para una salida reproducible")
+        raise ValueError("C03 initial version requires mpi_nbcpu=1 for reproducible output")
     return p
 
 
@@ -123,7 +123,7 @@ def prepare(p,model,index,stage,imperfect):
                  "riks_perfect" if stage=="riks" else stage)
     folder=stage_folder(model,index,stage_name)
     if folder.is_symlink():
-        raise RuntimeError("No se modifica un directorio simbolico")
+        raise RuntimeError("Refusing to modify a symbolic-link directory")
     if folder.exists():
         shutil.rmtree(folder)
     folder.mkdir(parents=True,exist_ok=True)
@@ -135,62 +135,62 @@ def prepare(p,model,index,stage,imperfect):
 
     if stage=="lba":
         if model!="full":
-            raise ValueError("LBA solo disponible para modelo full")
+            raise ValueError("LBA is available for the full model only")
         command="C03_LBA"
         if not (folder/"shell.mail").exists():
-            raise RuntimeError("Sin malla de LBA")
+            raise RuntimeError("Missing LBA mesh")
     elif stage=="imperfection":
         if model!="full":
-            raise ValueError("Imperfecciones solo para modelo full")
+            raise ValueError("Imperfections are available for the full model only")
         command="C03_Imperfection"
         lba_folder=stage_folder(model,index,"lba")
         modes_csv=lba_folder/"C03_LBA_modes.csv"
         med=lba_folder/"C03_LBA.med"
         if not (med.is_file() and modes_csv.is_file()
                 and (lba_folder/"shell.mail").is_file()):
-            raise FileNotFoundError("Ejecutar primero LA/LBA de la misma malla")
+            raise FileNotFoundError("Run LA/LBA first using the same mesh")
         if checksum(mesh)!=checksum(lba_folder/"shell.mail"):
-            raise ValueError("Malla perfecta incompatible con el LBA")
+            raise ValueError("The perfect mesh is incompatible with LBA")
         provenance = json.loads((lba_folder/"case.json").read_text(encoding="utf-8"))
         for key in ("radius_m","length_m","half_angle_rad","thickness_m",
                     "E_MN_m2","nu","reference_force_MN"):
             if provenance[key] != case[key]:
-                raise ValueError(f"LBA incompatible con parametro {key}")
+                raise ValueError(f"LBA is incompatible with parameter {key}")
         with modes_csv.open(newline="",encoding="utf-8") as stream:
             modes={int(row["positive_mode"]):row for row in csv.DictReader(stream)}
         chosen=int(p["imperfection"]["mode_positive"])
         if chosen not in modes:
-            raise ValueError(f"Modo LBA {chosen} no disponible")
+            raise ValueError(f"LBA mode {chosen} not available")
         case.update(positive_mode=chosen,
-            lba_order=int(modes[chosen]["NUME_ORDRE"]),
+            lba_order=int(modes[chosen]["mode_order"]),
             lba_med=os.path.relpath(med,folder).replace("\\","/"),
             amplitude_over_t=float(p["imperfection"]["amplitude_over_t"]))
     elif stage=="riks":
         command="C03_Riks"
         if imperfect:
             if model!="full":
-                raise ValueError("Modelo quarter no admite imperfeccion asimetrica")
+                raise ValueError("The quarter model cannot represent an asymmetric imperfection")
             source=stage_folder(model,index,"imperfection")
             meddata=source/"C03_Imperfection.json"
             source_mesh=source/"C03_Imperfect.mail"
             if not source_mesh.is_file() or not meddata.is_file():
-                raise FileNotFoundError("Ejecutar primero la etapa imperfection")
+                raise FileNotFoundError("Run the imperfection stage first")
             metadata=json.loads(meddata.read_text(encoding="utf-8"))
             if metadata["lba_positive_mode"] != p["imperfection"]["mode_positive"] or not math.isclose(
                metadata["alpha_signed"],p["imperfection"]["amplitude_over_t"],rel_tol=0,abs_tol=1e-12):
-                raise ValueError("Imperfeccion existente incompatible con el JSON")
+                raise ValueError("Existing imperfection is incompatible with the JSON")
             previous=json.loads((source/"case.json").read_text(encoding="utf-8"))
             if previous["mesh_sha256"] != checksum(mesh):
-                raise ValueError("La imperfeccion pertenece a otra malla")
+                raise ValueError("The imperfection belongs to a different mesh")
             for key in ("radius_m","length_m","half_angle_rad","thickness_m",
                         "E_MN_m2","nu","reference_force_MN"):
                 if previous[key]!=case[key]:
-                    raise ValueError(f"Imperfeccion incompatible con {key}")
+                    raise ValueError(f"Imperfection is incompatible with {key}")
             shutil.copyfile(source_mesh,mesh)
             case["mesh_sha256"]=checksum(mesh)
             case["imperfection"]=metadata
     else:
-        raise ValueError(f"Etapa desconocida: {stage}")
+        raise ValueError(f"Unknown stage: {stage}")
 
     (folder/"case.json").write_text(
         json.dumps(case,indent=2,ensure_ascii=False),encoding="utf-8")
@@ -216,21 +216,21 @@ def prepare(p,model,index,stage,imperfect):
 def execute(folder,command,solver):
     program=shutil.which(solver) or (solver if Path(solver).is_file() else None)
     if program is None:
-        raise FileNotFoundError(f"No se encuentra {solver}; activar aster-mpi")
+        raise FileNotFoundError(f"Cannot find {solver}; activate aster-mpi")
     log=folder/(command+".log")
     with log.open("w",encoding="utf-8") as stream:
         result=subprocess.run([program,command+".export"],cwd=folder,
             stdout=stream,stderr=subprocess.STDOUT,check=False)
     if result.returncode:
-        raise RuntimeError(f"{command}: error {result.returncode}; revisar {log}")
+        raise RuntimeError(f"{command}: error {result.returncode}; inspect {log}")
     needed={
       "C03_LBA":"C03_LBA_modes.csv",
       "C03_Imperfection":"C03_Imperfect.mail",
       "C03_Riks":"C03_Riks_trajectory.csv"
     }[command]
     if not (folder/needed).is_file():
-        raise RuntimeError(f"Termino sin producir {needed}; revisar {log}")
-    print(f"FINALIZADO: {folder}")
+        raise RuntimeError(f"Run finished without producing {needed}; inspect {log}")
+    print(f"FINISHED: {folder}")
 
 
 def main():
@@ -240,22 +240,22 @@ def main():
     parser.add_argument("--stage",choices=("lba","imperfection","riks","all"),
                         default="all")
     parser.add_argument("--imperfect",action="store_true",
-                        help="Solo con stage=riks: usar la imperfeccion existente")
+                        help="Only with stage=riks: use the existing imperfection")
     parser.add_argument("--prepare-only",action="store_true")
     parser.add_argument("--aster",default="run_aster")
     args=parser.parse_args()
     p=read_parameters()
     if not 1<=args.mesh_index<=len(p["mesh_sizes_m"]):
-        parser.error("mesh-index fuera de rango")
+        parser.error("mesh-index is out of range")
     if args.imperfect and (args.stage!="riks" or args.model!="full"):
-        parser.error("--imperfect exige --stage riks y --model full")
+        parser.error("--imperfect requires --stage riks --model full")
     if args.stage=="all" and args.prepare_only:
-        parser.error("--prepare-only no se combina con --stage all")
+        parser.error("--prepare-only cannot be combined with --stage all")
     if args.model=="quarter" and args.stage in ("lba","imperfection"):
-        parser.error("quarter solo requiere Riks")
+        parser.error("The quarter model supports Riks only")
     if not args.prepare_only:
         if not (shutil.which(args.aster) or Path(args.aster).is_file()):
-            parser.error("Falta run_aster: activar entorno aster-mpi")
+            parser.error("run_aster is unavailable; activate the aster-mpi environment")
     if args.stage=="all":
         plan = (("lba",False),("imperfection",False),
                 ("riks",False),("riks",True)) if args.model=="full" else (("riks",False),)
@@ -263,7 +263,7 @@ def main():
         plan=((args.stage,args.imperfect),)
     for stage,imperfect in plan:
         folder,command=prepare(p,args.model,args.mesh_index,stage,imperfect)
-        print(f"PREPARADO: {folder} | {command}",flush=True)
+        print(f"PREPARED: {folder} | {command}",flush=True)
         if not args.prepare_only:
             execute(folder,command,args.aster)
 
