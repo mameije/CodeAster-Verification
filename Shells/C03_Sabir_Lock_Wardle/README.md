@@ -250,6 +250,22 @@ of this initial implementation review.
 
 ## Standard command interface
 
+**Mesh selection:** omitting `--mesh-index` runs the selected stage
+for **every** mesh configured in `parameters.json` (M01 and M02
+in the current configuration). Specify `--mesh-index N` to select
+one mesh. For figures, omitting the index regenerates plots for each
+mesh that has available trajectory CSVs; no solver is invoked.
+
+**Required order for imperfect Riks:** `lba` → `imperfection` →
+`riks --imperfect`, all for the **same mesh**. The imperfection stage
+requires existing full-roof LBA results, and imperfect Riks requires
+the imperfect geometry already generated for that mesh. These stages
+do **not** launch missing prerequisites automatically; they report
+an error and the prerequisite command. `--stage all --model full`
+executes this pipeline in order for each selected mesh. The quarter
+model only runs the symmetric (perfect) Riks path.
+
+
 This case uses the common `run.py --stage ...` interface described in
 [COMMANDS.md](../../COMMANDS.md). In particular, the following command is
 equivalent to running the existing standalone plotting utility:
