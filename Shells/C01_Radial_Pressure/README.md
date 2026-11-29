@@ -22,34 +22,34 @@ The model adopts the benchmark dimensions and material:
 
 | Quantity | Value |
 | --- | ---: |
-| Diameter \(D\) | 1.016 m |
-| Length \(H\) | 0.508 m |
-| Thickness \(t\) | 0.00508 m |
-| Young's modulus \(E\) | 68,947.57293168 MN/m² |
-| Poisson's ratio \(\nu\) | 0.30 |
-| Reference pressure \(p_{\mathrm{ref}}\) | 0.001 MN/m² |
+| Diameter $D$ | 1.016 m |
+| Length $H$ | 0.508 m |
+| Thickness $t$ | 0.00508 m |
+| Young's modulus $E$ | 68,947.57293168 MN/m² |
+| Poisson's ratio $\nu$ | 0.30 |
+| Reference pressure $p_{\mathrm{ref}}$ | 0.001 MN/m² |
 
 Brush's Donnell-theory benchmark gives an approximate critical pressure of
-**0.73084 MN/m²**, with **one axial half-wave (\(m=1\)) and eight circumferential
-waves (\(n=8\))**.
+**0.73084 MN/m²**, with **one axial half-wave ($m=1$) and eight circumferential
+waves ($n=8$)**.
 
 ## Mechanical formulation
 
 - Full circular cylinder without circumferential symmetry constraints.
 - Native **COQUE_3D / QUAD9** shell elements; nodes shared across the seam.
-- **Boundary conditions:** \(w=v=0\) at both ends, imposed by `DX=DY=0`
+- **Boundary conditions:** $w=v=0$ at both ends, imposed by `DX=DY=0`
   at `BOTTOM_NODES` and `TOP_NODES`; bending rotations are free.
   One bottom shell node in `REFERENCE_NODE` has `DZ=0` solely to remove
   rigid axial translation. No rigid diaphragms or master nodes.
 - **Applied radial pressure:** fixed Cartesian load components
-  \(f_X=-p_{\mathrm{ref}}X/R\) and \(f_Y=-p_{\mathrm{ref}}Y/R\),
+  $f_X=-p_{\mathrm{ref}}X/R$ and $f_Y=-p_{\mathrm{ref}}Y/R$,
   applied using native `AFFE_CHAR_MECA_F/FORCE_COQUE` and `FORMULE`.
   The load direction is not updated with the deformed shell.
 - **LA:** `MECA_STATIQUE` provides the prestress state `SIEF_ELGA`.
 - **LBA:** `RIGI_MECA`, `RIGI_GEOM`, `INFO_MODE`/Sturm and
-  `CALC_MODES` provide buckling eigenvalues \(\mu\).
+  `CALC_MODES` provide buckling eigenvalues $\mu$.
   The reported positive critical pressure is
-  \(p_{\mathrm{cr}}=\mu p_{\mathrm{ref}}\).
+  $p_{\mathrm{cr}}=\mu p_{\mathrm{ref}}$.
 
 The Donnell solution assumes an idealized membrane prestress field, whereas
 the finite-element model can develop boundary bending effects. In this conventional Code_Aster Euler LBA procedure, `RIGI_GEOM`
@@ -71,7 +71,7 @@ M04 and M05 differ by approximately 0.000055 MN/m².
 
 An **earlier, separate** 240-QUAD9 calculation, using a nominal
 0.08 m mesh and a rounded reference of 0.73084 MN/m², gave 0.734883 MN/m²
-(+0.553%). Its eigenmode was observed to have \(m=1,\ n=8\).
+(+0.553%). Its eigenmode was observed to have $m=1,\ n=8$.
 This historical result does **not** correspond to any M01–M05 mesh
 in the current configuration; the numerical modes of the new series
 are not automatically classified by the comparison script.
@@ -90,7 +90,7 @@ not a formal solver-verification acceptance decision.
 | `write_results.py` | Minimal administrative CSV/JSON writer |
 | `results/` | Locally generated outputs, excluded from Git |
 
-The reference parameters use conventional \(D,H,t,E,\nu\) symbols and English
+The reference parameters use conventional $D,H,t,E,\nu$ symbols and English
 keys such as `reference_pressure_MN_m2`, `num_modes`, `mesh_sizes_m`,
 and `resources`. End conditions are fixed to the benchmark and are **not**
 configuration options.
