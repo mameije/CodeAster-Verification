@@ -1,17 +1,17 @@
 # -*- coding: utf-8 -*-
-"""Curvas comparativas C03. Solo lee CSV existentes; no invoca Code_Aster.
+"""C03 comparison plots. Reads existing CSV files; never runs Code_Aster.
 
-Salida: results/plots/Mxx_P_vs_wc.svg y Mxx_P_vs_arc.svg.
-Las magnitudes se mantienen en MN y m.
+Output: results/plots/Mxx_P_vs_wc.svg and Mxx_P_vs_arc.svg.
+Force and displacement are expressed in MN and m.
 """
 import argparse
 import csv
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parent
-STUDIES=(("quarter/riks_perfect","Cuarto, simetrico"),
-         ("full/riks_perfect","Completa, perfecta"),
-         ("full/riks_imperfect","Completa, imperfecta"))
+STUDIES=(("quarter/riks_perfect","Quarter, symmetric"),
+         ("full/riks_perfect","Full, perfect"),
+         ("full/riks_imperfect","Full, imperfect"))
 
 
 def read_curves(mesh_index):
@@ -26,10 +26,10 @@ def read_curves(mesh_index):
         if not data:
             continue
         curves.append((label,[float(row["wc_m"]) for row in data],
-                      [float(row["Arco_m"]) for row in data],
+                      [float(row["arc_length_m"]) for row in data],
                       [float(row["P_MN"]) for row in data]))
     if not curves:
-        raise FileNotFoundError("No se encontraron trayectorias CSV del mesh-index solicitado")
+        raise FileNotFoundError("No trajectory CSV files found for the selected mesh index")
     return curves
 
 
@@ -50,13 +50,13 @@ def draw(curves,index):
     dest=ROOT/"results"/"plots"
     dest.mkdir(parents=True,exist_ok=True)
     for variable,xlabel,filename in (
-            (1,"Desplazamiento central wc (m)","P_vs_wc.svg"),
-            (2,"Recorrido nominal del arco s (m)","P_vs_arco.svg")):
+            (1,"Central displacement wc (m)","P_vs_wc.svg"),
+            (2,"Nominal arc-length parameter s (m)","P_vs_arc.svg")):
         fig,ax=plt.subplots(figsize=(7.2,4.8))
         for label,w,arc,loads in curves:
             ax.plot((w if variable==1 else arc),loads,label=label)
         ax.set_xlabel(xlabel)
-        ax.set_ylabel("Carga total equivalente P (MN)")
+        ax.set_ylabel("Equivalent full-roof force P (MN)")
         ax.set_title(f"C03 | M{index:02d} | Sabir-Lock-Wardle")
         ax.grid(True)
         ax.legend()
@@ -64,7 +64,7 @@ def draw(curves,index):
         target=dest/f"M{index:02d}_{filename}"
         fig.savefig(target)
         plt.close(fig)
-        print(f"Grafico: {target}")
+        print(f"Plot: {target}")
 
 
 if __name__=="__main__":

@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
-"""Malla ASCII nativa COQUE_3D/QUAD9 del panel Sabir-Lock-Wardle.
+"""Native Code_Aster ASCII COQUE_3D/QUAD9 mesh for the Sabir-Lock-Wardle roof.
 
-Coordenadas: X axial, Y transversal (arco), Z vertical.
-X en [-L/2,L/2] y theta en [-beta,beta] para FULL;
-X en [0,L/2] y theta en [0,beta] para QUARTER.
-La cresta central se ubica en Z = R*(1-cos(beta)).
-Los centros internos QUAD9 (nodo 9) no entran en PILOT_NODES.
+Coordinates: X axial, Y circumferential, Z vertical.
+FULL: X in [-L/2,L/2], theta in [-beta,beta];
+QUARTER: X in [0,L/2], theta in [0,beta].
+The roof crown is at Z = R*(1-cos(beta)).
+QUAD9 internal nodes (node 9) are excluded from PILOT_NODES.
 """
 from __future__ import annotations
 import math
@@ -15,21 +15,21 @@ from pathlib import Path
 def generate_mesh(path: Path, geometry: dict, nominal_size_m: float,
                   model: str) -> dict:
     if model not in ("full", "quarter"):
-        raise ValueError("model debe ser full o quarter")
+        raise ValueError("model must be 'full' or 'quarter'")
     R, L, beta = (float(geometry[k]) for k in
                   ("radius_m", "length_m", "half_angle_rad"))
     if not all(math.isfinite(v) and v > 0 for v in (R, L, beta, nominal_size_m)):
-        raise ValueError("Geometria y tamaño de malla deben ser positivos")
+        raise ValueError("Geometry and mesh size must be positive and finite")
     if beta >= math.pi / 2:
-        raise ValueError("Se requiere semiangulo menor que pi/2")
+        raise ValueError("The roof half-angle must be smaller than pi/2")
     axial_length = L if model == "full" else L / 2
     angular_length = 2 * R * beta if model == "full" else R * beta
     nx = max(4 if model == "full" else 2,
              math.ceil(axial_length / nominal_size_m))
     nt = max(4 if model == "full" else 2,
              math.ceil(angular_length / nominal_size_m))
-    # Centro FULL en un vertice QUAD9 (no en el nodo interno n.9).
-    # El centro debe poseer GDL para aplicar la carga y leer wc.
+    # On the full roof, the center coincides with a QUAD9 corner node.
+    # This active-DOF node carries the point load and reports wc.
     if model == "full":
         nx += nx % 2
         nt += nt % 2
@@ -43,7 +43,7 @@ def generate_mesh(path: Path, geometry: dict, nominal_size_m: float,
     def group(out, name, members):
         items = list(dict.fromkeys(members))
         if not items:
-            raise ValueError(f"Grupo vacio: {name}")
+            raise ValueError(f"Empty node group: {name}")
         out.write(f"GROUP_NO NOM={name}\n")
         for k in range(0, len(items), 8):
             out.write(" " + " ".join(items[k:k+8]) + "\n")

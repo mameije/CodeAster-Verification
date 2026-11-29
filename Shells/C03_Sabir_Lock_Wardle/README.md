@@ -1,148 +1,186 @@
-# C03 — Sabir–Lock–Wardle: cubierta cilíndrica con bifurcación
+# C03 — Sabir–Lock–Wardle cylindrical roof benchmark
 
-**Primera versión de trabajo.** Implementación y valores por validar con Code_Aster 18.1.8.
-No se presenta todavía como resultado *Benchmarked* ni *Verified*.
+**Status: Prepared.** First implementation; not yet run or validated with
+Code_Aster 18.1.8. This case is not classified as *Benchmarked* or *Verified*.
 
-Este ejemplo tiene finalidad docente y de investigación. Reproduce el problema
-clásico de Sabir y Lock, tabulado en Sze, Liu y Lo (2004), sección 3.8 y tabla 9.
-Wardle (2006) mostró que el recorrido simétrico tradicional no captura la
-bifurcación asimétrica de la cubierta completa.
+This independent benchmark studies geometric nonlinear behavior and
+asymmetric bifurcation in a hinged cylindrical roof. The symmetric
+quarter-model equilibrium path is described by Sze, Liu, and Lo (2004);
+Wardle (2006) explains why enforcing symmetry can conceal a lower-load
+asymmetric bifurcation in the full roof.
 
-## Referencias y dos geometrías
-
-- Sze, Liu y Lo (2004), *Popular benchmark problems for geometric nonlinear
-  analysis of shells*, Finite Elements in Analysis and Design, 40, 1551–1569.
+**Sources**
+- Sze, Liu, and Lo (2004), *Popular benchmark problems for geometric nonlinear
+  analysis of shells*, Finite Elements in Analysis and Design 40, 1551–1569,
+  §3.8, Figure 9, Table 9.
 - Wardle (2006), *The Incorrect Benchmark Shell Buckling Solution*,
-  AIAA 2006-2028.
-- Sabir y Lock (1972/1973), formulación original del problema.
+  AIAA 2006-2028, especially Section II.C and Figure 6.
+- Original Sabir–Lock cylindrical-roof problem, as discussed in the sources.
 
-| Magnitud | Referencia |
-| --- | --- |
-| Radio | 2.540 m |
-| Longitud axial de la cubierta completa | 0.508 m |
-| Semiabertura | 0.100 rad |
-| Espesor | 0.00635 m |
-| E | 3102.75 MN/m² |
-| nu | 0.30 |
-| Carga transversal | Puntual en el centro; hacia abajo |
+## Units, geometry, material, and loading
 
-La geometría se define mediante X axial, Y transversal y Z vertical:
-Y=R*sin(theta), Z=R*(cos(theta)-cos(beta)). La sección longitudinal central
-tiene una flecha aproximada de 12.7 mm.
+All case inputs and mechanical outputs use **MN–m**. In particular,
+stress and Young's modulus are expressed in MN/m² = MPa.
 
-- **quarter:** X de 0 a L/2; theta de 0 a beta. Se agregan dos planos de
-  simetría y se aplica P/4 al nodo central, que es un vértice del cuarto.
-  La fuerza reportada es la equivalente de la cubierta completa, P.
-- **full:** X de -L/2 a +L/2; theta de -beta a +beta. No se imponen
-  simetrías de deformación y se aplica P al centro.
+| Quantity | Reference value |
+| --- | ---: |
+| Roof radius R | 2.540 m |
+| Full axial length L | 0.508 m |
+| Half-angle beta | 0.100 rad |
+| Thickness t | 0.00635 m |
+| Young's modulus E | 3102.75 MN/m² |
+| Poisson's ratio | 0.30 |
+| Reference central force | 0.001 MN |
 
-En ambos modelos los bordes rectos de theta extremo reproducen la
-articulación descrita por Wardle: DX=DY=DZ=DRY=DRZ=0 y DRX libre.
-Los bordes curvos axialmente libres no están apoyados. En el cuarto se
-imponen las condiciones de simetría cinemática correspondientes a X=0
-y Y=0. Es indispensable revisar estas condiciones y el sentido de
-los ejes en las primeras corridas.
+The axial, circumferential, and vertical coordinates are X, Y, and Z.
+The perfect midsurface is
 
-## Etapas
+```text
+Y = R*sin(theta)
+Z = R*(cos(theta) - cos(beta))
+```
 
-1. **LA/LBA (solo full):** MECA_STATIQUE, RIGI_MECA, RIGI_GEOM,
-   INFO_MODE y CALC_MODES. Exporta el conjunto de modos positivos.
-   Los modos de LBA se usan para definir la imperfección; NO determinan
-   automáticamente el punto de bifurcación en la trayectoria no lineal.
-2. **Imperfection (solo full):** selecciona `positive_mode` según el CSV
-   LBA, lo convierte al orden modal MED y escala el máximo vectorial
-   de desplazamientos a `abs(amplitude_over_t)*t`. Guarda malla modificada
-   y resumen con amplitud efectiva; admite signo positivo o negativo.
-3. **GNIA-Riks:** STAT_NON_LINE con comportamiento ELAS/GROT_GDEP,
-   pilotaje LONG_ARC y pasos AUTO o FIXED. No existe ningún criterio KC,
-   corte de estabilidad o supervisor externo.
-4. **Diagnóstico opcional:** con `eigenvalues.enabled=true` se ejecuta
-   CRIT_STAB cada `interval` incrementos y se exporta la tabla nativa.
-   El cálculo no se detiene por INSTABILITE. La tangente se simetriza
-   explícitamente al activar este diagnóstico.
+The roof crown elevation is approximately 0.0127 m above its straight
+hinged edges. The force acts vertically downwards at the roof center.
 
-## Pilotaje y alcance de la primera versión
+The complete roof occupies `X in [-L/2,L/2]` and
+`theta in [-beta,beta]`. The quarter roof occupies
+`X in [0,L/2]` and `theta in [0,beta]`.
+For the quarter model, the central nodal force is one quarter of the
+reference full-roof force. Reported `P_MN` is always the equivalent
+full-roof force.
 
-Se utiliza PILOTAGE/LONG_ARC sobre `PILOT_NODES`, que incluye todos
-los nodos con grados de libertad activos de los elementos QUAD9,
-pero excluye los centros internos (nodo 9) sin desplazamientos pilotables.
-`include_rotations=false` selecciona DX,DY,DZ y
-`include_rotations=true` agrega DRX,DRY,DRZ.
+Straight circumferential-end edges (`HINGE`) have the constrained
+degrees of freedom `DX=DY=DZ=DRY=DRZ=0` with axial rotation
+`DRX` free. The two curved free edges have no applied constraints.
+The quarter model adds the appropriate reflection-symmetry conditions
+at `X=0` and `Y=0`. The boundary conditions and their interaction
+with the shell formulation must be checked in the first solver runs.
 
-**Advertencia sobre los giros:** en Code_Aster, COEF_MULT escala el pilotaje
-en conjunto; NOM_CMP no dispone de un coeficiente dimensional separado
-para cada rotación. La opción con giros usa directamente los GDL
-rotacionales nativos, expresados en radianes, y NO representa todavía
-la métrica ponderada con una longitud característica.
-`characteristic_length_m` se reserva para el análisis dimensional
-del seguimiento; no se utiliza para modificar LONG_ARC.
-Comparar resultados con y sin giros exige tener presente esta distinción.
+## Mesh and the loaded center node
 
-El parámetro `Arco_m=(INST-INST_0)/COEF_MULT` se interpreta
-según la métrica de pilotaje seleccionada; no es longitud física
-recorrida por un nodo ni longitud del trazado P-wc. Su valor depende
-de los nodos/DOF pilotados y puede variar con el refinamiento de malla.
+`generate_mesh.py` creates native Code_Aster ASCII QUAD9 meshes
+for `COQUE_3D`. The nominal element sizes are set in
+`mesh_sizes_m` inside `parameters.json`; the actual subdivisions
+are rounded to fit the geometry. The full model uses an even number
+of QUAD9 elements in each direction so that the geometric center
+coincides with a **QUAD9 corner node** with active displacement DOFs.
 
-En el avance **AUTO**, Code_Aster adapta los incrementos entre
-`paso_min_m` y `paso_max_m` a partir de `paso_inicial_m`.
-Con **FIXED** construimos incrementos nominales equidistantes en
-el recorrido indicado por `arco_total_m` (el paso efectivo es
-arco_total/ceil(arco_total/paso_fijo)); una falla de convergencia
-puede generar subdivisiones adicionales. No hay paso de control
-por espesor ni etapas de supervisión.
+The central node is in both `CENTER` and `PILOT_NODES`, so it can
+receive the point load, provide the central displacement, and participate
+in arc-length control. The internal ninth node of every QUAD9 is
+excluded from `PILOT_NODES`, since it does not have the required
+active pilotable DOFs. The quarter-model center is also a corner node.
 
-## Comprobación geométrica previa (sin solver)
+A solver-independent mesh check is provided:
 
 ```bash
 python3 check_mesh.py
 ```
 
-El script comprueba las mallas FULL y QUARTER de ambas discretizaciones,
-la existencia de un nodo central pilotable, las simetrías de grupos y que
-los centros internos QUAD9 no integren el conjunto de pilotaje.
-No sustituye la ejecución y verificación mecánica en Code_Aster.
+It checks the full and quarter meshes for both default mesh sizes,
+center-node location and group membership, element connectivity,
+and exclusion of QUAD9 internal nodes. This is a geometry smoke test,
+not a substitute for verifying the finite-element solution.
 
-## Ejecución
+## Analysis stages
 
-Desde este directorio en WSL, con Code_Aster 18.1.8 y el
-entorno micromamba `aster-mpi` activado:
+1. **LA/LBA (full model):** native `MECA_STATIQUE`, `RIGI_MECA`,
+   `RIGI_GEOM`, `INFO_MODE`, and `CALC_MODES`. The CSV identifies
+   positive buckling eigenvalues and the corresponding MED mode orders.
+   These eigenmodes are potential imperfection patterns. An LBA eigenvalue
+   on a linear prebuckling state is **not** the nonlinear bifurcation load.
+2. **Modal imperfection (full model):** use the selected `mode_positive`
+   and signed `amplitude_over_t` in the JSON configuration. The mode is
+   scaled with its maximum *vector* translational norm so that
+   `max_i ||delta x_i|| = abs(amplitude_over_t)*t`. The resulting mesh
+   and its measured maximum imperfection are saved for inspection.
+3. **GNIA-Riks (full or quarter):** native `STAT_NON_LINE` using
+   `ELAS`/`GROT_GDEP` and `LONG_ARC`. Both perfect and imperfect full
+   models can be run. The quarter model is perfect and enforces the
+   symmetric equilibrium path.
+4. **Optional stability spectrum:** `CRIT_STAB` can run at a
+   configurable step interval. It records results without requesting
+   an `INSTABILITE/ARRET` event. When enabled, a symmetric tangent
+   matrix is requested.
+
+No KC limits, automatic instability cutoffs, or external stability
+supervisors are part of this benchmark.
+
+## Arc-length control and stepping
+
+`arc_length_control.nodes = "all"` selects every eligible active
+shell node in `PILOT_NODES`. The central node is included.
+
+- `include_rotations = false` (default): use `DX,DY,DZ`.
+- `include_rotations = true`: also request `DRX,DRY,DRZ`.
+
+**Dimensional qualification:** native Code_Aster `LONG_ARC` with
+`NOM_CMP` does not provide separate per-DOF weighting through
+`characteristic_length_m`. If rotations are enabled, they enter
+with the solver's native rotational-DOF scaling. The
+`characteristic_length_m` field is reserved for documentation
+and future dimensional postprocessing; it does not currently change
+the solver's arc-length metric. This option must be assessed before
+relying on comparisons with translation-only control.
+
+The two step modes are:
+
+| `step_mode` | Behavior |
+| --- | --- |
+| `AUTO` | Automatic adaptation from `initial_arc_step_m`, between `min_arc_step_m` and `max_arc_step_m` |
+| `FIXED` | Nominally equal steps; nonconvergent steps may be subdivided by Code_Aster |
+
+The configuration also exposes `total_arc_length_m`,
+`fixed_arc_step_m`, `max_steps`, Newton convergence controls,
+failure subdivisions, and `arc_scale_factor`.
+
+The recorded arc-length parameter is reconstructed as
+`s = (INST - INST_initial)/COEF_MULT`, consistent with the
+existing native `LONG_ARC` convention. It is **not** the physical
+displacement of a particular node, nor the arc length of the
+load–central-displacement curve. Its scale can depend on the mesh
+and on the chosen pilotable DOFs. All available converged states
+are retained, including those generated by step subdivisions.
+Current arc values are preliminary and must be calibrated.
+
+## Running the example
+
+Use Code_Aster 18.1.8 in an environment with `run_aster`
+available. Commands are executed from this case's own directory:
 
 ```bash
-# Reproduce la rama simétrica sin imperfecciones.
+# Geometry-only checks.
+python3 check_mesh.py
+
+# Symmetric quarter model.
 python3 run.py --model quarter --stage riks --mesh-index 1
 
-# Prepara y resuelve LA/LBA, imperfección y ambas GNIA del modelo completo.
-python3 run.py --model full --stage all --mesh-index 1
+# Full-model linear buckling analysis.
+python3 run.py --model full --stage lba --mesh-index 1
 
-# Recalcula solo un análisis de la cubierta completa.
+# Imperfection from a selected full-model LBA mode.
+python3 run.py --model full --stage imperfection --mesh-index 1
+
+# Full-model perfect and imperfect Riks runs.
 python3 run.py --model full --stage riks --mesh-index 1
 python3 run.py --model full --stage riks --imperfect --mesh-index 1
 
-# Genera las entradas de LBA sin ejecutar Code_Aster.
+# Execute the full pipeline (LBA, imperfection, both Riks cases).
+python3 run.py --model full --stage all --mesh-index 1
+
+# Prepare LA/LBA inputs without invoking the solver.
 python3 run.py --model full --stage lba --mesh-index 2 --prepare-only
 ```
 
-La configuración es **un solo archivo**: `parameters.json`, con
-convención MN–m. No se necesitan ni la planilla de Viento ni sus
-supervisores. Los valores actuales de paso/arco son parámetros
-iniciales **no calibrados** para el pilotaje distribuido.
+The `parameters.json` file contains geometry, material, loading,
+mesh sizes, LBA mode count, imperfection settings, Riks parameters,
+and Code_Aster resources. No program files from C01, C02, Viento,
+or any other case are needed. Each case is self-contained.
 
-## Figuras de posproceso (sin solver)
+## Output files
 
-Con CSV de Riks ya disponibles, ejecutar:
-
-```bash
-python3 plot_results.py --mesh-index 1
-```
-
-Se generan dos figuras SVG editables, carga equivalente en MN frente al
-desplazamiento central y frente al parámetro de arco (ambos en m).
-Se superponen únicamente las corridas que existan; no se interpola ni se
-modifica ningún resultado numérico.
-
-## Resultados locales
-
-Cada etapa conserva sus propios resultados, sin borrar otras etapas:
+Outputs are kept under the local, Git-ignored `results/` directory:
 
 ```text
 results/
@@ -151,35 +189,50 @@ results/
   full/M01/imperfection/
   full/M01/riks_perfect/
   full/M01/riks_imperfect/
+  plots/
 ```
 
-Al relanzar una etapa se sustituye solo su carpeta. Los resultados
-quedan excluidos de Git, como en C01/C02.
+Re-running a stage replaces only that particular stage directory,
+not results belonging to other stages.
 
-- `C03_LBA_modes.csv` y `C03_LBA.med`: factores LBA y modos.
-- `C03_Imperfect.mail`, `C03_Imperfect.med`,
-  `C03_Imperfection.json`: geometría imperfecta y escala modal.
-- `C03_Riks_trajectory.csv`: todos los estados archivados,
-  `PseudoTime`, `Delta_Arco_m`, `Arco_m`, `Arco_t`,
-  `LPF`, `P_MN`, desplazamiento central `wc_m`, `wc_t`
-  y desplazamiento del borde curvo libre `wb_m`, `wb_t`.
-  En ambos, el desplazamiento positivo va en la dirección de la carga.
-- `C03_Riks.med`: deformadas en los órdenes de la trayectoria.
-- `C03_Riks_eigenvalues.csv`, solo si el espectro está habilitado:
-  columnas nativas de la tabla `ANALYSE_MODALE`.
+- `C03_LBA_modes.csv`: positive-mode index, MED mode order,
+  reference load, and linear buckling load factor.
+- `C03_LBA.med`: LBA mode shapes for visualization.
+- `C03_Imperfect.mail`, `C03_Imperfect.med`, and
+  `C03_Imperfection.json`: imperfect geometry and measured amplitude.
+- `C03_Riks_trajectory.csv`: every archived converged step,
+  `pseudo_time`, `arc_increment_m`, `arc_length_m`,
+  `arc_length_over_t`, load factor `LPF`, equivalent force `P_MN`,
+  central displacement `wc_m`/`wc_t` and free-edge midpoint
+  displacement `wb_m`/`wb_t`. Positive displacements point in the
+  downward load direction.
+- `C03_Riks.med`: complete archived displacement field history.
+- `C03_Riks_eigenvalues.csv`: optional `CRIT_STAB` output.
 
-Comparaciones de referencia indicativas: Sze proporciona pares numéricos
-para la solución simétrica (tabla 9). Wardle informa aproximadamente
-510 N para la bifurcación asimétrica, 520 N para el máximo de la rama
-bifurcada y 580 N para el máximo de la rama simétrica. NO deben
-confundirse los LBA iniciales con el autovalor tangente de bifurcación.
+Once trajectory CSV files exist, plots can be generated without
+running Code_Aster:
 
-## Limitaciones y validación pendiente
+```bash
+python3 plot_results.py --mesh-index 1
+```
 
-Esta versión se revisó estáticamente, pero no se ejecutó con Code_Aster
-en el entorno de preparación. Se requieren ensayos de malla, comprobación
-de reacciones y restricciones, identificación gráfica de los modos,
-comparación de P-wc con la tabla 9 de Sze, examen del espectro tangente
-y comparación con las curvas de Wardle. En especial, la malla y la
-normalización del arco requieren estudio de refinamiento. No se
-atribuirá estado *Benchmarked* hasta documentar corridas reales.
+The SVG files compare available full/quarter equilibrium paths
+as force versus central displacement and force versus nominal
+arc-length parameter. No curve interpolation is performed.
+
+## Reference comparison and validation status
+
+Sze et al. provide symmetric equilibrium-path values in Table 9.
+Wardle reports a full-roof asymmetric bifurcation at approximately
+510 N and a subsequent maximum near 520 N; the constrained symmetric
+path has a higher maximum near 580 N. These are reference results,
+**not yet results reproduced by this Code_Aster implementation**.
+
+Before upgrading the case to *Benchmarked*, verify LBA mode shapes,
+support conditions and reactions, MED mode recovery, imperfect-mesh
+amplitude, Riks convergence and signs, the arc-length parameter,
+tangent-stability output, and mesh convergence. Compare computed
+load–deflection curves with both Sze and Wardle.
+
+No Code_Aster 18.1.8 numerical run has been performed as part
+of this initial implementation review.

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Escritura de CSV/JSON. Los calculos estructurales son nativos Code_Aster."""
+"""CSV/JSON output utilities. Structural computations use native Code_Aster commands."""
 import csv
 import json
 

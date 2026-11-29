@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""C03 | GNIA-Riks de cubierta completa o cuarto; sin criterios KC (MN-m).
+"""C03 | GNIA-Riks of the full or quarter roof, without KC checks (MN-m).
 
-Pilotaje sobre todos los nodos activos COQUE_3D de PILOT_NODES.
-Se archivan todos los estados convergidos. Espectro optativo CRIT_STAB,
-sin evento INSTABILITE/ARRET. Paso AUTO o MANUEL equidistante.
+Arc-length control uses all active COQUE_3D nodes in PILOT_NODES.
+All converged states are archived. Optional CRIT_STAB never triggers
+INSTABILITE/ARRET. AUTO or equally spaced FIXED stepping is available.
 """
 from code_aster.Commands import *
 from pathlib import Path
@@ -19,17 +19,17 @@ t = float(p["thickness_m"])
 E, nu = float(p["E_MN_m2"]), float(p["nu"])
 force = float(p["reference_force_MN"])
 factor = 0.25 if p["model"]=="quarter" else 1.0
-cmult = float(r["coef_mult"])
-total = float(r["arco_total_m"])
-nmax = int(r["pasos_max"])
-pil = r["pilotage"]
+cmult = float(r["arc_scale_factor"])
+total = float(r["total_arc_length_m"])
+nmax = int(r["max_steps"])
+pil = r["arc_length_control"]
 components = ("DX","DY","DZ")
 if pil["include_rotations"]:
     components += ("DRX","DRY","DRZ")
 spec = r["eigenvalues"]
 spectrum = bool(spec["enabled"])
 if cmult <= 0 or total <= 0 or nmax < 1:
-    raise ValueError("Longitud de arco y pasos invalidos")
+    raise ValueError("Invalid arc length or maximum step count")
 
 DEBUT()
 DEFI_FICHIER(ACTION="ASSOCIER",UNITE=20,
@@ -42,13 +42,13 @@ section = AFFE_CARA_ELEM(MODELE=model,COQUE=_F(
 material = DEFI_MATERIAU(ELAS=_F(E=E,NU=nu))
 mat = AFFE_MATERIAU(MAILLAGE=mesh,
     AFFE=_F(GROUP_MA="SHELL",MATER=material))
-# Bordes rectos articulados; DRX gira libre sobre el borde axial.
+# Straight hinged edges; axial rotation DRX remains free.
 bc = [_F(GROUP_NO="HINGE",
          DX=0.,DY=0.,DZ=0.,DRY=0.,DRZ=0.)]
 if p["model"]=="quarter":
-    # Reflexion en X=0: u_X=0, giros en torno a Y/Z=0.
+    # Symmetry at X=0: u_X=0, rotations about Y/Z=0.
     bc.append(_F(GROUP_NO="SYM_AXIAL",DX=0.,DRY=0.,DRZ=0.))
-    # Reflexion en Y=0: u_Y=0, giros en torno a X/Z=0.
+    # Symmetry at Y=0: u_Y=0, rotations about X/Z=0.
     bc.append(_F(GROUP_NO="SYM_CIRC",DY=0.,DRX=0.,DRZ=0.))
 supports = AFFE_CHAR_MECA(MODELE=model,DDL_IMPO=tuple(bc))
 point_load = AFFE_CHAR_MECA(MODELE=model,
@@ -56,34 +56,34 @@ point_load = AFFE_CHAR_MECA(MODELE=model,
 excitation = (_F(CHARGE=supports,TYPE_CHARGE="FIXE_CSTE"),
               _F(CHARGE=point_load,TYPE_CHARGE="FIXE_PILO"))
 failure = _F(EVENEMENT="ERREUR",ACTION="DECOUPE",
-    SUBD_METHODE="MANUEL",SUBD_PAS=int(r["subd_pas"]),
-    SUBD_NIVEAU=int(r["subd_niveau"]))
+    SUBD_METHODE="MANUEL",SUBD_PAS=int(r["failure_subdivision_count"]),
+    SUBD_NIVEAU=int(r["failure_subdivision_levels"]))
 step_type = r["step_mode"]
 if step_type=="AUTO":
-    initial = float(r["paso_inicial_m"])
+    initial = float(r["initial_arc_step_m"])
     base = DEFI_LIST_REEL(DEBUT=0.,INTERVALLE=(
         _F(JUSQU_A=initial*cmult,NOMBRE=1),
         _F(JUSQU_A=total*cmult,NOMBRE=1)))
     instants = DEFI_LIST_INST(METHODE="AUTO",
         DEFI_LIST=_F(LIST_INST=base,
-          PAS_MINI=float(r["paso_min_m"])*cmult,
-          PAS_MAXI=float(r["paso_max_m"])*cmult,
+          PAS_MINI=float(r["min_arc_step_m"])*cmult,
+          PAS_MAXI=float(r["max_arc_step_m"])*cmult,
           NB_PAS_MAXI=nmax),
         ADAPTATION=_F(EVENEMENT="SEUIL",NOM_PARA="NB_ITER_NEWTON",
-            CRIT_COMP="LE",VALE_I=int(r["iter_rapida"]),
+            CRIT_COMP="LE",VALE_I=int(r["fast_newton_iterations"]),
             NB_INCR_SEUIL=2,MODE_CALCUL_TPLUS="FIXE",
-            PCENT_AUGM=float(r["aumento_pct"])),
+            PCENT_AUGM=float(r["step_increase_percent"])),
         ECHEC=failure)
 elif step_type=="FIXED":
-    nsteps = math.ceil(total/float(r["paso_fijo_m"]))
+    nsteps = math.ceil(total/float(r["fixed_arc_step_m"]))
     if nsteps>nmax:
-        raise ValueError("pasos_max insuficiente para pasos fijos")
+        raise ValueError("max_steps is too small for fixed steps")
     base = DEFI_LIST_REEL(DEBUT=0.,
         INTERVALLE=_F(JUSQU_A=total*cmult,NOMBRE=nsteps))
     instants = DEFI_LIST_INST(METHODE="MANUEL",
         DEFI_LIST=_F(LIST_INST=base),ECHEC=failure)
 else:
-    raise ValueError("step_mode debe ser AUTO o FIXED")
+    raise ValueError("step_mode must be AUTO or FIXED")
 
 newton = _F(MATRICE="TANGENTE",REAC_ITER=1,
             MATR_RIGI_SYME="OUI" if spectrum else "NON")
@@ -92,8 +92,8 @@ kwargs = {}
 if spectrum:
     kwargs["CRIT_STAB"] = _F(TYPE="FLAMBEMENT",
         PAS_CALC=int(spec["interval"]),
-        RIGI_GEOM=str(spec["rigi_geom"]),
-        COEF_DIM_ESPACE=int(spec["coef_dim_espace"]))
+        RIGI_GEOM="OUI" if spec["geometric_stiffness"] else "NON",
+        COEF_DIM_ESPACE=int(spec["subspace_coefficient"]))
 result = STAT_NON_LINE(MODELE=model,CHAM_MATER=mat,CARA_ELEM=section,
     EXCIT=excitation,
     COMPORTEMENT=_F(GROUP_MA="SHELL",RELATION="ELAS",
@@ -104,22 +104,22 @@ result = STAT_NON_LINE(MODELE=model,CHAM_MATER=mat,CARA_ELEM=section,
     INCREMENT=_F(LIST_INST=instants),
     ARCHIVAGE=_F(PAS_ARCH=1),
     NEWTON=newton,SOLVEUR=solver,
-    CONVERGENCE=_F(RESI_GLOB_RELA=float(r["resi_glob_rela"]),
-        ITER_GLOB_MAXI=int(r["iter_glob_maxi"])),
+    CONVERGENCE=_F(RESI_GLOB_RELA=float(r["relative_residual_tolerance"]),
+        ITER_GLOB_MAXI=int(r["max_newton_iterations"])),
     **kwargs)
 
-# Todos los rangos participan en operaciones Code_Aster; solo rango 0 escribe CSV.
+# All MPI ranks participate in Code_Aster; only rank 0 writes CSV.
 access = result.getAccessParameters(False)
 function_eta = RECU_FONCTION(RESULTAT=result,
     NOM_PARA_RESU="ETA_PILOTAGE",TOUT_ORDRE="OUI")
 ins, etas = function_eta.Valeurs()
 by_inst_eta = {round(float(x),12):float(v) for x,v in zip(ins,etas)}
 tab_center = POST_RELEVE_T(ACTION=_F(
-    INTITULE="CENTRO",OPERATION="EXTRACTION",RESULTAT=result,
+    INTITULE="CENTER_POINT",OPERATION="EXTRACTION",RESULTAT=result,
     NOM_CHAM="DEPL",NOM_CMP=("DZ",),GROUP_NO="CENTER",
     TOUT_ORDRE="OUI"))
 tab_edge = POST_RELEVE_T(ACTION=_F(
-    INTITULE="BORDE_LIBRE",OPERATION="EXTRACTION",RESULTAT=result,
+    INTITULE="FREE_EDGE_MID",OPERATION="EXTRACTION",RESULTAT=result,
     NOM_CHAM="DEPL",NOM_CMP=("DZ",),GROUP_NO="FREE_EDGE_MID",
     TOUT_ORDRE="OUI"))
 def values_by_inst(table):
@@ -132,11 +132,15 @@ by_inst_edge = values_by_inst(tab_edge)
 if spectrum:
     table_spectrum = RECU_TABLE(CO=result,NOM_TABLE="ANALYSE_MODALE")
     if MPI.COMM_WORLD.Get_rank()==0:
-        columns = ("INST","NUME_INST","NB_MODE","NUME_MODE",
-                   "TYPE_MODE","CHAR_CRIT","NOM_OBJET","NOM_SD")
-        rows = [tuple(row.get(key,"") for key in columns)
+        # Keep native Code_Aster field names only for extracting values.
+        native_columns = ("INST","NUME_INST","NB_MODE","NUME_MODE",
+                          "TYPE_MODE","CHAR_CRIT","NOM_OBJET","NOM_SD")
+        output_columns = ("pseudo_time","step_index","mode_count",
+                          "mode_number","mode_type","critical_value",
+                          "object_name","data_structure")
+        rows = [tuple(row.get(key,"") for key in native_columns)
                 for row in table_spectrum.EXTR_TABLE()]
-        write_csv(root/"C03_Riks_eigenvalues.csv",columns,rows)
+        write_csv(root/"C03_Riks_eigenvalues.csv",output_columns,rows)
 if MPI.COMM_WORLD.Get_rank()==0:
     rows = []
     previous_arc = 0.
@@ -145,17 +149,17 @@ if MPI.COMM_WORLD.Get_rank()==0:
         key = round(instant,12)
         eta = by_inst_eta.get(key,0. if abs(instant)<1e-12 else None)
         if eta is None:
-            raise RuntimeError("ETA_PILOTAGE ausente en un incremento")
+            raise RuntimeError("ETA_PILOTAGE is missing for a converged step")
         arc = instant/cmult
         center = by_inst_center[key]
         edge = by_inst_edge[key]
-        # DZ es positivo hacia arriba; w_c y w_b positivos hacia la carga.
+        # DZ is positive upwards; wc and wb are positive along the applied load.
         wc, wb = -center, -edge
         rows.append((int(order),instant,arc-previous_arc,arc,arc/t,
             eta,eta*force,wc,wc/t,wb,wb/t))
         previous_arc = arc
     write_csv(root/"C03_Riks_trajectory.csv",
-        ("NUME_ORDRE","PseudoTime","Delta_Arco_m","Arco_m","Arco_t",
+        ("step_order","pseudo_time","arc_increment_m","arc_length_m","arc_length_over_t",
          "LPF","P_MN","wc_m","wc_t","wb_m","wb_t"),rows)
 IMPR_RESU(FORMAT="MED",PROC0="OUI",UNITE=80,
     RESU=_F(RESULTAT=result,NOM_CHAM="DEPL"))
