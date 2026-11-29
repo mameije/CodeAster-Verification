@@ -38,10 +38,10 @@ The initial configuration uses the same geometry and material as C01:
 | Diameter \(D\) | 1.016 m |
 | Length \(H\) | 0.508 m |
 | Thickness \(t\) | 0.00508 m |
-| Young's modulus \(E\) | 68,947.57293168 MPa |
+| Young's modulus \(E\) | 68,947.57293168 MN/m² |
 | Poisson's ratio \(\nu\) | 0.30 |
-| Reference compressive stress \(\sigma_{\mathrm{ref}}\) | 1 MPa |
-| **Classical critical stress (Eq. 5.52)** | **417.290 MPa** |
+| Reference compressive stress \(\sigma_{\mathrm{ref}}\) | 1 MN/m² |
+| **Classical critical stress (Eq. 5.52)** | **417.290 MN/m²** |
 
 The more detailed wave-number formula (Eq. 5.50), using
 \(k=m\pi R/H\), \(C=Et/(1-\nu^2)\) and
@@ -57,7 +57,7 @@ The more detailed wave-number formula (Eq. 5.50), using
 
 For the initial dimensions, minimization over integer longitudinal
 half-wave count \(m\geq1\) and circumferential wave count \(n\geq0\)
-gives a predicted value of approximately **417.354 MPa** at
+gives a predicted value of approximately **417.354 MN/m²** at
 \(m=3,\ n=9\). Other wave combinations, including
 \(m=5,\ n=6\), have very similar critical stresses. Accordingly,
 the numerical buckling modes are **not assumed to be unique**.
@@ -70,9 +70,9 @@ and are now compared with completed Code_Aster numerical results.
 The version-controlled [verification register](../../VERIFICATION_CASES.md)
 contains **all five meshes** from archived run
 `C02-20261126T155920Z-9e1d93`, compared with the evaluated
-Brush Eq. (5.50) minimum of **417.354 MPa**. The finest mesh
-(M05, 10,455 QUAD9) gives **403.303 MPa** (difference **−3.367%**).
-M04 and M05 differ by approximately 0.037 MPa.
+Brush Eq. (5.50) minimum of **417.354 MN/m²**. The finest mesh
+(M05, 10,455 QUAD9) gives **403.303 MN/m²** (difference **−3.367%**).
+M04 and M05 differ by approximately 0.037 MN/m².
 
 These are comparisons of the **minimum positive numerical eigenvalue**
 and the **minimum theoretical eigenvalue**, not a one-to-one match
@@ -126,7 +126,7 @@ The case is independent of C01, but uses the same file organization:
 | `write_results.py` | Administrative CSV/JSON writer |
 | `results/` | Local outputs, excluded from version control |
 
-The initial reference stress is `reference_stress_MPa=1`.
+The initial reference stress is `reference_stress_MN_m2=1`.
 The five current nominal sizes are
 `[0.15, 0.1, 0.05, 0.025, 0.0125]` m.
 Shell boundary conditions are fixed in the `.comm`, not parameterized.
@@ -153,7 +153,7 @@ The exception is `--plots-only`, which reads the existing
 
 Numerical output includes `C02_LA_results.csv` (reference-node reaction
 and nominal total axial load), `C02_LBA_results.csv` (eigenvalue and
-`critical_stress_MPa`), `C02_LA.med`, `C02_LBA.med`,
+`critical_stress_MN_m2`), `C02_LA.med`, `C02_LBA.med`,
 `C02_metadata.json`, and the mesh-specific `.mess` file.
 
 The consolidated `results/convergence.csv` contains the first positive
@@ -168,9 +168,9 @@ Latin Modern Roman typography when available.
 2. Review the archived Code_Aster `.mess` files and termination messages.
 3. Check equilibrium and the LA prestress field, expecting
    \(N_x\approx-\sigma_{\mathrm{ref}}t\) away from end effects.
-4. Compare the positive critical stress with **417.290 MPa**
+4. Compare the positive critical stress with **417.290 MN/m²**
    (classical formula) and the discrete-mode prediction of
-   approximately **417.354 MPa**.
+   approximately **417.354 MN/m²**.
 5. Inspect several nearby eigenmodes and refine the mesh. Axial shell
    buckling can exhibit closely spaced eigenvalues.
 6. Document acceptance tolerances and differences due to the Donnell
