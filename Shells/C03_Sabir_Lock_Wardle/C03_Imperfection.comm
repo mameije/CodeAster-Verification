@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""C03 | Single LBA-mode geometric imperfection (MN-m).
+"""C03 | Single LBA-mode geometric imperfection (MN-m-s).
 
 Enforces max_i ||delta x_i|| = abs(amplitude_over_t)*t.
 The sign of alpha determines the modal orientation.
