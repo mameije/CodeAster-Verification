@@ -25,12 +25,12 @@ The model adopts the benchmark dimensions and material:
 | Diameter \(D\) | 1.016 m |
 | Length \(H\) | 0.508 m |
 | Thickness \(t\) | 0.00508 m |
-| Young's modulus \(E\) | 68,947.57293168 MPa |
+| Young's modulus \(E\) | 68,947.57293168 MN/m² |
 | Poisson's ratio \(\nu\) | 0.30 |
-| Reference pressure \(p_{\mathrm{ref}}\) | 0.001 MPa = 1 kPa |
+| Reference pressure \(p_{\mathrm{ref}}\) | 0.001 MN/m² |
 
 Brush's Donnell-theory benchmark gives an approximate critical pressure of
-**730.84 kPa**, with **one axial half-wave (\(m=1\)) and eight circumferential
+**0.73084 MN/m²**, with **one axial half-wave (\(m=1\)) and eight circumferential
 waves (\(n=8\))**.
 
 ## Mechanical formulation
@@ -65,12 +65,12 @@ See [Code_Aster's Euler buckling guidance](https://code-aster.org/doc/v17/manual
 The version-controlled [verification register](../../VERIFICATION_CASES.md)
 reports all **five** meshes of archived run
 `C01-20261126T164332Z-b9740e`, with the evaluated Brush Eq. (5.44)
-reference of **730.641 kPa**. The finest mesh (M05, 10,455 QUAD9)
-gives **729.098 kPa**, a relative difference of **−0.211%**.
-M04 and M05 differ by approximately 0.055 kPa.
+reference of **0.730641 MN/m²**. The finest mesh (M05, 10,455 QUAD9)
+gives **0.729098 MN/m²**, a relative difference of **−0.211%**.
+M04 and M05 differ by approximately 0.000055 MN/m².
 
 An **earlier, separate** 240-QUAD9 calculation, using a nominal
-0.08 m mesh and a rounded reference of 730.84 kPa, gave 734.883 kPa
+0.08 m mesh and a rounded reference of 0.73084 MN/m², gave 0.734883 MN/m²
 (+0.553%). Its eigenmode was observed to have \(m=1,\ n=8\).
 This historical result does **not** correspond to any M01–M05 mesh
 in the current configuration; the numerical modes of the new series
@@ -91,7 +91,7 @@ not a formal solver-verification acceptance decision.
 | `results/` | Locally generated outputs, excluded from Git |
 
 The reference parameters use conventional \(D,H,t,E,\nu\) symbols and English
-keys such as `reference_pressure_MPa`, `num_modes`, `mesh_sizes_m`,
+keys such as `reference_pressure_MN_m2`, `num_modes`, `mesh_sizes_m`,
 and `resources`. End conditions are fixed to the benchmark and are **not**
 configuration options.
 
