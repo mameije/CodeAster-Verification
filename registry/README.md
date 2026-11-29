@@ -14,7 +14,7 @@ All newly generated summaries, CSV tables, and theoretical comparisons use **MN�
 - `registry/runs.csv` (local, not tracked): **rebuildable detailed index**, one row per mesh found in each archived execution. Includes the run note, numerical values, comparison columns and mesh details.
 - `registry/run_summary.csv` (local, not tracked): **rebuildable navigation index**, one row per archived run, including its note, mesh count and the finest available mesh. This is a navigation convenience, **not a proof of convergence**.
 
-The C01 historical value (0.734883 MN/m² for 240 QUAD9) remains **historical evidence only** in `cases.json`: it is *not* presented as a restorable run. Both C01 and C02 now have five-mesh numerical/theoretical comparison rows in the tracked `registry/comparisons.csv`. Original solver artifacts remain in the local archives, not Git. Neither case has any `approved_run_ids` yet.
+The C01 historical value (0.734883 MN/m² for 240 QUAD9) remains **historical evidence only** in `cases.json`: it is *not* presented as a restorable run. Both C01 and C02 have five-mesh numerical/theoretical comparison rows in the tracked `registry/comparisons.csv`. Their M05 critical-value differences (−0.211% and −3.367%, respectively) have been **accepted by the scientific maintainer for the stated benchmarks**; the corresponding reviewed five-mesh archive run IDs are listed in `approved_run_ids`. Original solver artifacts remain in the local archives, not Git. This acceptance is specific to the critical values and does not imply classification of every eigenmode.
 
 ## Commands
 
@@ -53,7 +53,7 @@ Only finite, positive numerical LBA values from `C01_LBA_results.csv` or `C02_LB
 
 The manifest records the Git revision, whether tracked files were modified at capture, the Python/platform version, input and output SHA-256 hashes, reference comparisons and a user note. The capture additionally stores a deterministic fingerprint of the relevant file contents, ignoring `__pycache__`, `.vs-code-aster`, `*.pyc` and `*.pyo`. Existing v1 archives are not rewritten. The installed Code_Aster version is **not automatically detected** in this first version; its `.mess` output is retained so it can be reviewed independently. If inputs were edited without a commit, their exact contents are still archived.
 
-For scientific review, validate the mechanical assumptions, prestress state, eigenmodes and convergence, then explicitly update the `approved_run_ids` and status in `cases.json` through a reviewed PR. `VERIFICATION_CASES.md` remains a **human-written scientific overview**, while the registry stores structured data. There is no automatic elevation to `Verified`.
+For scientific review, specify the **scope of acceptance**, independent reference, numerical comparison and mesh evidence, then explicitly update `approved_run_ids` and the case status in `cases.json` through a reviewed PR. The C01/C02 `Verified` decisions currently apply to **critical-value agreement**, not mode-shape identity or any universal Code_Aster validation. `VERIFICATION_CASES.md` remains the **human-written scientific overview**, while the registry stores structured data. There is no automatic elevation to `Verified`.
 
 ### Limitations of v1
 
