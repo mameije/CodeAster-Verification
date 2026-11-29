@@ -19,8 +19,8 @@ asymmetric bifurcation in the full roof.
 
 ## Units, geometry, material, and loading
 
-All case inputs and mechanical outputs use **MN–m**. In particular,
-stress and Young's modulus are expressed in MN/m² = MPa.
+All current case inputs and mechanical outputs use **MN–m–s**. In particular,
+stress and Young's modulus are expressed in MN/m².
 
 | Quantity | Reference value |
 | --- | ---: |
@@ -235,8 +235,8 @@ arc-length parameter. No curve interpolation is performed.
 
 Sze et al. provide symmetric equilibrium-path values in Table 9.
 Wardle reports a full-roof asymmetric bifurcation at approximately
-510 N and a subsequent maximum near 520 N; the constrained symmetric
-path has a higher maximum near 580 N. These are reference results,
+0.000510 MN and a subsequent maximum near 0.000520 MN; the constrained symmetric
+path has a higher maximum near 0.000580 MN. These are reference results,
 **not yet results reproduced by this Code_Aster implementation**.
 
 Before upgrading the case to *Benchmarked*, verify LBA mode shapes,

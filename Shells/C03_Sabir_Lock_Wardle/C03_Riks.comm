@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""C03 | GNIA-Riks of the full or quarter roof, without KC checks (MN-m).
+"""C03 | GNIA-Riks of the full or quarter roof, without KC checks (MN-m-s).
 
 Arc-length control uses all active COQUE_3D nodes in PILOT_NODES.
 All converged states are archived. Optional CRIT_STAB never triggers

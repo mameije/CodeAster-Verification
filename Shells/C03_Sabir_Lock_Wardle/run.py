@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Self-contained C03 runner (MN-m). No KC supervisors or Viento dependencies.
+"""Self-contained C03 runner (MN-m-s). No KC supervisors or Viento dependencies.
 
 Examples:
   python3 run.py --model full --stage all --mesh-index 1
@@ -35,7 +35,7 @@ def valid_number(x, name, *, allow_zero=False):
 
 def read_parameters():
     p = json.loads((ROOT/"parameters.json").read_text(encoding="utf-8"))
-    if p["units"] != "MN-m (1 MN/m2 = 1 MPa)":
+    if p["units"] != "MN-m-s":
         raise ValueError("Unsupported units convention")
     g, m, r = p["geometry"], p["material"], p["riks"]
     for key in ("radius_m", "length_m", "half_angle_rad", "thickness_m"):

@@ -3,7 +3,7 @@
 
 The linear buckling modes provide candidate imperfection shapes; they do
 NOT locate the bifurcation point on the geometrically nonlinear path.
-Units: MN-m.
+Units: MN-m-s (stress in MN/m^2).
 """
 from code_aster.Commands import *
 from pathlib import Path

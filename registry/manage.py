@@ -20,6 +20,7 @@ import subprocess
 import sys
 import uuid
 
+from unit_system import STRESS_UNIT, stress_mn_m2, canonical_stress_record
 from archive_utils import (
     SUMMARY_COLUMNS, content_fingerprint, is_scientific_file, matching_archive,
     summary_rows,
@@ -89,6 +90,10 @@ def git_revision():
 def numerical_rows(case, results):
     case_id = case["id"]
     expected = case["result_column"]
+    quantity = "pressure" if case_id == "C01" else "stress"
+    columns = ((expected, STRESS_UNIT),
+               (f"critical_{quantity}_MPa", "MPa"),
+               (f"critical_{quantity}_kPa", "kPa"))
     rows = []
     for mesh_dir in sorted(results.glob("M[0-9][0-9]")):
         if not mesh_dir.is_dir():
@@ -98,11 +103,15 @@ def numerical_rows(case, results):
             continue
         with source.open(newline="", encoding="utf-8-sig") as stream:
             data = list(csv.DictReader(stream))
-        if not data or expected not in data[0] or "load_factor" not in data[0]:
+        selected = next(((name, unit) for name, unit in columns
+                         if data and name in data[0]), None)
+        if selected is None or "load_factor" not in data[0]:
             raise ValueError(f"Missing LBA columns or rows in {source}")
+        name, unit = selected
         candidates = []
         for record in data:
-            value = float(record[expected]); mu = float(record["load_factor"])
+            value = stress_mn_m2(record[name], unit)
+            mu = float(record["load_factor"])
             if not (math.isfinite(value) and math.isfinite(mu) and value > 0 and mu > 0):
                 raise ValueError(f"Invalid LBA data in {source}")
             candidates.append((value, mu))
@@ -122,10 +131,10 @@ def numerical_rows(case, results):
             "elements": mesh_info.get("num_elements", ""),
             "nodes": mesh_info.get("num_nodes", ""),
             "load_factor": factor,
-            "critical_value": critical * case["output_to_reference_factor"],
+            "critical_value": critical,
             "unit": case["primary_reference"]["unit"],
             "reference_value": reference,
-            "difference_pct": 100 * (critical * case["output_to_reference_factor"] - reference) / reference,
+            "difference_pct": 100 * (critical - reference) / reference,
         })
     if not rows:
         raise ValueError(f"No numerical LBA CSV files found in {results}; nothing to capture")
@@ -154,7 +163,7 @@ def index_rows():
             if manifest["run_id"] != run_folder.name or manifest["case_id"] != case_id:
                 raise ValueError(f"Archive identity mismatch in {run_folder}")
             for item in manifest["results"]:
-                rows.append({**item, "run_id": manifest["run_id"],
+                rows.append({**canonical_stress_record(item), "run_id": manifest["run_id"],
                              "case_id": case_id, "captured_utc": manifest["captured_utc"],
                              "case_status": manifest["case_status_at_capture"],
                              "note": manifest.get("note", "")})

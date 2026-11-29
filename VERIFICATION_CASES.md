@@ -39,31 +39,31 @@ It is not a certification of Code_Aster for arbitrary structural problems.
 (1975), Chapter 5, §5.5a, Eq. (5.44).
 
 The benchmark cylinder has \(D=1.016\) m, \(H=0.508\) m,
-\(t=0.00508\) m, \(E=68,947.57293168\) MPa and \(\nu=0.3\).
+\(t=0.00508\) m, \(E=68,947.57293168\) MN/m² and \(\nu=0.3\).
 The discrete Brush equation, evaluated for the configured geometry and
-searched wave numbers, gives **730.6414266 kPa** at \(m=1,\ n=8\).
-The older rounded reference of approximately 730.84 kPa is kept distinct.
+searched wave numbers, gives **0.7306414266 MN/m²** at \(m=1,\ n=8\).
+The older rounded reference of approximately 0.73084 MN/m² is kept distinct.
 
 **Archived comparison:** `C01-20261126T164332Z-b9740e`.
 Each numerical value is the **smallest positive LBA eigenvalue** for
 that mesh, converted to critical pressure. Differences are calculated
 relative to the evaluated Brush Eq. (5.44), not the historical rounded value.
 
-| Mesh | Nominal size (m) | QUAD9 | Code_Aster (kPa) | Brush (kPa) | Difference |
+| Mesh | Nominal size (m) | QUAD9 | Code_Aster (MN/m²) | Brush (MN/m²) | Difference |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| M01 | 0.1500 | 63 | 815.424 | 730.641 | +11.604% |
-| M02 | 0.1000 | 160 | 744.616 | 730.641 | +1.913% |
-| M03 | 0.0500 | 640 | 729.941 | 730.641 | −0.096% |
-| M04 | 0.0250 | 2560 | 729.153 | 730.641 | −0.204% |
-| M05 | 0.0125 | 10455 | 729.098 | 730.641 | −0.211% |
+| M01 | 0.1500 | 63 | 0.815424 | 0.730641 | +11.604% |
+| M02 | 0.1000 | 160 | 0.744616 | 0.730641 | +1.913% |
+| M03 | 0.0500 | 640 | 0.729941 | 0.730641 | −0.096% |
+| M04 | 0.0250 | 2560 | 0.729153 | 0.730641 | −0.204% |
+| M05 | 0.0125 | 10455 | 0.729098 | 0.730641 | −0.211% |
 
-The finest two meshes differ by approximately 0.055 kPa in critical
+The finest two meshes differ by approximately 0.000055 MN/m² in critical
 pressure. This supports a mesh-refinement trend for the **numerical
 critical value**; it does not establish an acceptance tolerance.
 
 **Historical mode check:** a different, earlier 240-QUAD9 mesh with
-0.08 m nominal size gave 734.883 kPa versus the approximately
-730.84 kPa rounded Brush reference (+0.553%). For that earlier run,
+0.08 m nominal size gave 0.734883 MN/m² versus the approximately
+0.73084 MN/m² rounded Brush reference (+0.553%). For that earlier run,
 the observed buckling mode was \(m=1,\ n=8\). It is *not* one of
 the five meshes in the table, and its mode identification must not
 be attributed automatically to M05.
@@ -80,14 +80,14 @@ Eqs. (5.50) and (5.52), Figs. 5.8 and 5.9.
 
 The same geometry and material are used. The classical Donnell critical
 compressive-stress magnitude from Eq. (5.52) is approximately
-**417.290 MPa**. Discrete minimization of Eq. (5.50) gives
-**417.3543155 MPa** at theoretical wave counts \(m=3,\ n=9\).
+**417.290 MN/m²**. Discrete minimization of Eq. (5.50) gives
+**417.3543155 MN/m²** at theoretical wave counts \(m=3,\ n=9\).
 
 **Archived comparison:** `C02-20261126T155920Z-9e1d93`.
 The table compares the **smallest positive numerical LBA eigenvalue**
 for each mesh with the **minimum theoretical stress** from Eq. (5.50).
 
-| Mesh | Nominal size (m) | QUAD9 | Code_Aster (MPa) | Brush (MPa) | Difference |
+| Mesh | Nominal size (m) | QUAD9 | Code_Aster (MN/m²) | Brush (MN/m²) | Difference |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | M01 | 0.1500 | 63 | 419.913 | 417.354 | +0.613% |
 | M02 | 0.1000 | 160 | 412.283 | 417.354 | −1.215% |
@@ -95,8 +95,8 @@ for each mesh with the **minimum theoretical stress** from Eq. (5.50).
 | M04 | 0.0250 | 2560 | 403.340 | 417.354 | −3.358% |
 | M05 | 0.0125 | 10455 | 403.303 | 417.354 | −3.367% |
 
-The finest two meshes differ by approximately 0.037 MPa in critical
-stress. The numerical result approaches 403.3 MPa over the last
+The finest two meshes differ by approximately 0.037 MN/m² in critical
+stress. The numerical result approaches 403.3 MN/m² over the last
 refinements, while remaining about 3.37% below the idealized Brush
 minimum. Agreement between successive meshes and agreement with an
 analytical theory are **different checks**.
@@ -143,7 +143,7 @@ Wardle (2006), Fig. 6 and §II.C. The case studies the difference between
 an artificially symmetric snap-back path and an asymmetric bifurcated path.
 
 The new [C03 case folder](Shells/C03_Sabir_Lock_Wardle/README.md)
-contains self-contained Code_Aster sources, an MN–m JSON configuration,
+contains self-contained Code_Aster sources, an MN–m–s JSON configuration,
 full/quarter QUAD9 mesh generation, elastic LA/LBA, single-mode imperfection
 normalization, GNIA-Riks with AUTO/FIXED stepping, complete archived
 load–displacement/arc-length histories and optional non-stopping CRIT_STAB.

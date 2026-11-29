@@ -5,6 +5,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
+from unit_system import canonical_stress_record
 
 # Interpreter bytecode and editor preview caches are unrelated to the solver run.
 EXCLUDED_DIRS = frozenset({"__pycache__", ".vs-code-aster"})
@@ -106,7 +107,7 @@ def summary_rows(archive: Path, cases: dict) -> list[dict]:
             if manifest.get("run_id") != folder.name or manifest.get("case_id") != case_id:
                 raise ValueError(f"Archive identity mismatch: {folder}")
             results = manifest["results"]
-            finest = finest_result(results)
+            finest = canonical_stress_record(finest_result(results))
             summaries.append({
                 "run_id": folder.name,
                 "case_id": case_id,

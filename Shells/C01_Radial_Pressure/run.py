@@ -22,14 +22,16 @@ from generate_mesh import generate_mesh
 ROOT = Path(__file__).resolve().parent
 RESULTS = ROOT / "results"
 CASE_ID = "C01"
-REFERENCE_KEY = "reference_pressure_MPa"
-CRITICAL_KEY = "critical_pressure_MPa"
-PLOT_KEY = "critical_pressure_kPa"
+REFERENCE_KEY = "reference_pressure_MN_m2"
+CRITICAL_KEY = "critical_pressure_MN_m2"
+PLOT_KEY = "critical_pressure_MN_m2"
 
 
 def read_parameters():
     """Validate physical inputs, mesh sizes and Code_Aster resources."""
     p = json.loads((ROOT / "parameters.json").read_text(encoding="utf-8"))
+    if p.get("units") != "MN-m-s":
+        raise ValueError("parameters.json must declare units='MN-m-s'")
     for key in ("D", "H", "t", "E", REFERENCE_KEY):
         value = p[key]
         if not isinstance(value, (int, float)) or not math.isfinite(value) or value <= 0:
@@ -80,6 +82,7 @@ def prepare(index, p):
     folder.mkdir(parents=True, exist_ok=True)
     mesh_info = generate_mesh(folder / "cylinder.mail", p["D"], p["H"], h)
     case = {key: p[key] for key in ("D", "H", "t", "E", "nu", REFERENCE_KEY, "num_modes")}
+    case["units"] = p["units"]
     case["id"] = f"{CASE_ID}_M{index:02d}"
     case["nominal_size_m"] = h
     (folder / "case.json").write_text(json.dumps(case, indent=2), encoding="utf-8")
@@ -139,7 +142,6 @@ def summary(indices, p):
             "elements": mesh["num_elements"], "nodes": mesh["num_nodes"],
             "load_factor": float(modes[0]["load_factor"]),
             CRITICAL_KEY: critical,
-            "critical_pressure_kPa": 1000 * critical,
             "change_from_previous_pct": "",
         }
         rows.append(row)
@@ -191,7 +193,7 @@ def plot(rows, required=False):
         print("NOTE: Latin Modern Roman unavailable; using a fallback", flush=True)
 
     critical = [float(r[PLOT_KEY]) for r in rows]
-    ylabel = "First critical pressure (kPa)"
+    ylabel = "First critical pressure (MN/m²)"
     # Same data and plotting style; only the horizontal axis changes.
     for xvalues, xlabel, title, filename in (
         ([float(r["max_actual_size_m"]) for r in rows],

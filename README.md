@@ -2,6 +2,8 @@
 
 **Reproducible structural-stability benchmarks with Code_Aster**
 
+**Canonical mechanical units:** MN–m–s. All force, length, stress, pressure, and time values in current sources, figures, CSVs and reviewed comparison reports use this convention.
+
 **Scientific lead and maintainer:** Mariano P. Ameijeiras  
 **Code and documentation development:** Mariano P. Ameijeiras, with assistance from ChatGPT (OpenAI).  
 **Institution:** Universidad Nacional de Córdoba, Argentina.
@@ -27,8 +29,8 @@ evaluated discrete analytical prediction from Brush and Almroth (1975).
 
 | Case | Loading | Code_Aster, M05 | Analytical reference | Difference | Review status |
 | --- | --- | ---: | ---: | ---: | --- |
-| [C01 — Radial pressure](Shells/C01_Radial_Pressure/README.md) | Uniform external radial pressure | 729.098 kPa | 730.641 kPa | −0.211% | **Benchmarked** |
-| [C02 — Axial compression](Shells/C02_Axial_Compression/README.md) | Uniform axial compression | 403.303 MPa | 417.354 MPa | −3.367% | **Benchmarked** |
+| [C01 — Radial pressure](Shells/C01_Radial_Pressure/README.md) | Uniform external radial pressure | 0.729098 MN/m² | 0.730641 MN/m² | −0.211% | **Benchmarked** |
+| [C02 — Axial compression](Shells/C02_Axial_Compression/README.md) | Uniform axial compression | 403.303 MN/m² | 417.354 MN/m² | −3.367% | **Benchmarked** |
 
 
 

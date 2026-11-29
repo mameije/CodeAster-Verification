@@ -16,6 +16,7 @@ import re
 import sys
 
 from theory.brush_1975 import discrete_minimum
+from unit_system import STRESS_UNIT, stress_mn_m2
 
 ROOT = Path(__file__).resolve().parent.parent
 REGISTRY = ROOT / "registry"
@@ -69,13 +70,21 @@ def numerical_from_csv(snapshot, manifest, case, mesh):
     path = verified_read(snapshot, manifest, relative)
     with path.open(newline="", encoding="utf-8-sig") as stream:
         records = list(csv.DictReader(stream))
-    key = case["result_column"]
-    if not records or key not in records[0]:
-        raise ValueError(f"Missing or empty LBA result column {key} in {path}")
-    values = [float(record[key]) for record in records]
-    if any(not math.isfinite(value) or value <= 0 for value in values):
+    # Prefer the canonical CSV name, but permit original solver CSVs in
+    # verified immutable archives. Legacy MPa is numerically MN/m2.
+    quantity = "pressure" if case["id"] == "C01" else "stress"
+    columns = ((case["result_column"], STRESS_UNIT),
+               (f"critical_{quantity}_MPa", "MPa"),
+               (f"critical_{quantity}_kPa", "kPa"))
+    source = next(((name, unit) for name, unit in columns
+                   if records and name in records[0]), None)
+    if source is None:
+        raise ValueError(f"Missing canonical/legacy LBA result column in {path}")
+    name, unit = source
+    values = [stress_mn_m2(record[name], unit) for record in records]
+    if any(value <= 0 for value in values):
         raise ValueError(f"Invalid positive critical values in {path}")
-    return min(values) * float(case["output_to_reference_factor"])
+    return min(values)
 
 
 def analyse_run(run_folder, cases, models):
@@ -102,11 +111,9 @@ def analyse_run(run_folder, cases, models):
         params = parameters_for_mesh(snapshot, manifest, mesh)
         theory = discrete_minimum(case_id, params, model["search_limits"])
         critical = numerical_from_csv(snapshot, manifest, case, mesh)
-        expected = float(numerical["critical_value"])
+        expected = stress_mn_m2(numerical["critical_value"], numerical["unit"])
         if not math.isclose(critical, expected, rel_tol=1e-9, abs_tol=1e-9):
             raise ValueError(f"Archived manifest and LBA CSV disagree for {mesh}")
-        if numerical["unit"] != model["unit"]:
-            raise ValueError(f"Numerical unit mismatch for {mesh}")
         rows.append({
             "run_id": run_id, "case_id": case_id, "mesh": mesh,
             "nominal_size_m": numerical.get("nominal_size_m", ""),
