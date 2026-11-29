@@ -84,7 +84,8 @@ For the quarter model, `--stage all` runs the quarter perfect Riks only.
 - C01/C02: `python3 run.py --mesh-index N`, `--convergence` and
   `--plots-only` remain supported. Invoking the runner without a mesh index
   now means **all meshes**, rather than implicitly choosing M01.
-- C03: `python3 plot_results.py --mesh-index N` remains available.
+- C03: `python3 plot_results.py` also plots all available configured meshes
+  by default; `--mesh-index N` restricts it to MN.
 - No `.comm`, JSON input, mesh generator, scientific formula, load,
   support condition, or solver numerical option is changed by this update.
 
