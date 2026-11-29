@@ -1,0 +1,101 @@
+# -*- coding: utf-8 -*-
+"""C03 | LA/LBA para cubierta completa de Sabir-Lock-Wardle.
+
+El LBA lineal suministra una forma de imperfeccion; NO localiza por si
+mismo la bifurcacion sobre la trayectoria GNIA. Unidades MN-m.
+"""
+from code_aster.Commands import *
+from pathlib import Path
+import json
+from mpi4py import MPI
+from write_results import write_csv
+
+root = Path(__file__).resolve().parent
+p = json.loads((root/"case.json").read_text(encoding="utf-8"))
+R, L, beta, t = (float(p[k]) for k in ("radius_m","length_m","half_angle_rad","thickness_m"))
+E, nu, fref = (float(p[k]) for k in ("E_MN_m2","nu","reference_force_MN"))
+nmax = int(p["lba_num_modes"])
+if p["model"] != "full" or not 1 <= nmax <= 12:
+    raise ValueError("LBA definido para cubierta completa; 1..12 modos")
+
+DEBUT()
+DEFI_FICHIER(ACTION="ASSOCIER", UNITE=20, FICHIER=str(root/"shell.mail"),
+             TYPE="ASCII", ACCES="OLD")
+mesh = LIRE_MAILLAGE(FORMAT="ASTER", UNITE=20)
+model = AFFE_MODELE(MAILLAGE=mesh, AFFE=_F(TOUT="OUI",
+    PHENOMENE="MECANIQUE", MODELISATION="COQUE_3D"))
+section = AFFE_CARA_ELEM(MODELE=model,
+    COQUE=_F(GROUP_MA="SHELL", EPAIS=t, VECTEUR=(1.,0.,0.)))
+steel = DEFI_MATERIAU(ELAS=_F(E=E, NU=nu))
+mat = AFFE_MATERIAU(MAILLAGE=mesh,
+    AFFE=_F(GROUP_MA="SHELL", MATER=steel))
+# Wardle: extremos rectos articulados; se permite DRX (giro axial).
+supports = AFFE_CHAR_MECA(MODELE=model, DDL_IMPO=_F(
+    GROUP_NO="HINGE", DX=0., DY=0., DZ=0., DRY=0., DRZ=0.))
+load = AFFE_CHAR_MECA(MODELE=model,
+    FORCE_NODALE=_F(GROUP_NO="CENTER", FZ=-fref))
+
+la = MECA_STATIQUE(MODELE=model, CHAM_MATER=mat, CARA_ELEM=section,
+    EXCIT=(_F(CHARGE=supports), _F(CHARGE=load)))
+IMPR_RESU(FORMAT="MED", PROC0="OUI", UNITE=80,
+    RESU=_F(RESULTAT=la, NOM_CHAM="DEPL"))
+stress = CREA_CHAMP(TYPE_CHAM="ELGA_SIEF_R", OPERATION="EXTR",
+    RESULTAT=la, NOM_CHAM="SIEF_ELGA", NUME_ORDRE=1)
+ke = CALC_MATR_ELEM(OPTION="RIGI_MECA", MODELE=model,
+    CHAM_MATER=mat, CARA_ELEM=section, CHARGE=supports)
+kg = CALC_MATR_ELEM(OPTION="RIGI_GEOM", MODELE=model,
+    CARA_ELEM=section, SIEF_ELGA=stress)
+nddl = NUME_DDL(MATR_RIGI=ke)
+kt = ASSE_MATRICE(MATR_ELEM=ke, NUME_DDL=nddl)
+kgeo = ASSE_MATRICE(MATR_ELEM=kg, NUME_DDL=nddl)
+
+def count(upper):
+    table = INFO_MODE(TYPE_MODE="MODE_FLAMB", MATR_RIGI=kt,
+        MATR_RIGI_GEOM=kgeo, CHAR_CRIT=(0., float(upper)),
+        COMPTAGE=_F(METHODE="STURM"))
+    numbers = table.EXTR_TABLE().values()["NB_MODE"]
+    if len(numbers) != 1:
+        raise RuntimeError("Conteo de modos ambiguo")
+    return int(numbers[0])
+
+upper = 1.
+for iteration in range(28):
+    nm = count(upper)
+    if nm >= nmax:
+        break
+    upper *= 2.
+else:
+    raise RuntimeError("No se alcanzaron los modos positivos solicitados")
+if nm > 20:
+    lower = 0.
+    for iteration in range(35):
+        mid = (lower + upper)/2
+        nm = count(mid)
+        if nm < nmax:
+            lower = mid
+        else:
+            upper = mid
+            if nm <= 20:
+                break
+if nm > 20:
+    raise RuntimeError("Demasiados modos en banda")
+# Nombre del concepto 'modes' determina el nombre MED del campo.
+modes = CALC_MODES(TYPE_RESU="MODE_FLAMB", MATR_RIGI=kt,
+    MATR_RIGI_GEOM=kgeo, OPTION="BANDE",
+    CALC_CHAR_CRIT=_F(CHAR_CRIT=(0.,upper)),
+    SOLVEUR_MODAL=_F(METHODE="SORENSEN",
+        DIM_SOUS_ESPACE=max(40,2*nm+8), NMAX_ITER_SOREN=80),
+    VERI_MODE=_F(STURM="NON",STOP_ERREUR="OUI",SEUIL=1.e-6))
+access = modes.getAccessParameters(False)
+pairs = sorted((float(mu),int(order)) for mu,order in
+    zip(access["CHAR_CRIT"], access["NUME_ORDRE"]) if float(mu)>0.)
+if not pairs:
+    raise RuntimeError("No existen modos positivos")
+if MPI.COMM_WORLD.Get_rank() == 0:
+    write_csv(root/"C03_LBA_modes.csv",
+        ("positive_mode","NUME_ORDRE","load_factor","reference_force_MN",
+         "linear_critical_force_MN"),
+        [(i,order,mu,fref,mu*fref) for i,(mu,order) in enumerate(pairs,1)])
+IMPR_RESU(FORMAT="MED",PROC0="OUI",UNITE=81,
+    RESU=_F(RESULTAT=modes,NOM_CHAM="DEPL"))
+FIN()

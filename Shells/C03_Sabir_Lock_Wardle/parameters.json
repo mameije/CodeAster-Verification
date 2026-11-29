@@ -1,0 +1,54 @@
+{
+  "description": "C03 | Sabir-Lock (1972), Sze et al. (2004), Wardle (2006)",
+  "units": "MN-m (1 MN/m2 = 1 MPa)",
+  "geometry": {
+    "radius_m": 2.54,
+    "length_m": 0.508,
+    "half_angle_rad": 0.1,
+    "thickness_m": 0.00635
+  },
+  "material": {
+    "E_MN_m2": 3102.75,
+    "nu": 0.3
+  },
+  "reference_force_MN": 0.001,
+  "mesh_sizes_m": [0.05, 0.025],
+  "lba_num_modes": 8,
+  "imperfection": {
+    "mode_positive": 1,
+    "amplitude_over_t": 0.01
+  },
+  "riks": {
+    "step_mode": "AUTO",
+    "arco_total_m": 0.5,
+    "paso_inicial_m": 0.0005,
+    "paso_fijo_m": 0.002,
+    "paso_min_m": 0.00001,
+    "paso_max_m": 0.01,
+    "pasos_max": 3000,
+    "coef_mult": 1.0,
+    "iter_rapida": 4,
+    "aumento_pct": 25.0,
+    "iter_glob_maxi": 20,
+    "resi_glob_rela": 1e-6,
+    "subd_pas": 2,
+    "subd_niveau": 5,
+    "pilotage": {
+      "nodes": "all",
+      "include_rotations": false,
+      "characteristic_length_m": null
+    },
+    "eigenvalues": {
+      "enabled": false,
+      "interval": 1,
+      "rigi_geom": "NON",
+      "coef_dim_espace": 5
+    }
+  },
+  "resources": {
+    "ncpus": 4,
+    "mpi_nbcpu": 1,
+    "memory_limit_MB": 4096,
+    "time_limit_s": 3600
+  }
+}

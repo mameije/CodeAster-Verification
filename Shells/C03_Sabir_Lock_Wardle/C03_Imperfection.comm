@@ -1,0 +1,77 @@
+# -*- coding: utf-8 -*-
+"""C03 | Perturbacion geometrica proporcional a un modo LBA (MN-m).
+
+Escala exacta max_i ||delta x_i|| = abs(amplitude_over_t)*t.
+Se mantiene el signo de alpha para controlar la orientacion modal.
+"""
+from code_aster.Commands import *
+from pathlib import Path
+from mpi4py import MPI
+from write_results import write_json
+import json
+import math
+import numpy as np
+
+root = Path(__file__).resolve().parent
+p = json.loads((root/"case.json").read_text(encoding="utf-8"))
+t = float(p["thickness_m"])
+alpha = float(p["amplitude_over_t"])
+order = int(p["lba_order"])
+if p["model"] != "full" or not math.isfinite(alpha) or alpha == 0.:
+    raise ValueError("Imperfeccion: requiere full y alpha no nulo")
+lba_med = (root / p["lba_med"]).resolve()
+if not lba_med.is_file():
+    raise FileNotFoundError(str(lba_med))
+
+DEBUT()
+DEFI_FICHIER(ACTION="ASSOCIER",UNITE=20,FICHIER=str(root/"shell.mail"),
+             TYPE="ASCII",ACCES="OLD")
+DEFI_FICHIER(ACTION="ASSOCIER",UNITE=81,FICHIER=str(lba_med),
+             TYPE="BINARY",ACCES="OLD")
+DEFI_FICHIER(ACTION="ASSOCIER",UNITE=82,FICHIER=str(root/"C03_Imperfect.med"),
+             TYPE="BINARY",ACCES="NEW")
+DEFI_FICHIER(ACTION="ASSOCIER",UNITE=83,FICHIER=str(root/"C03_Imperfect.mail"),
+             TYPE="ASCII",ACCES="NEW")
+mesh = LIRE_MAILLAGE(FORMAT="ASTER",UNITE=20)
+# Coincide con el nombre del concepto 'modes' en C03_LBA.comm.
+modal = LIRE_RESU(TYPE_RESU="EVOL_ELAS",FORMAT="MED",UNITE=81,
+    MAILLAGE=mesh,TOUT_ORDRE="OUI",
+    FORMAT_MED=_F(NOM_CHAM="DEPL",NOM_CHAM_MED="modes___DEPL"))
+available = set(int(i) for i in modal.getAccessParameters(False)["NUME_ORDRE"])
+if order not in available:
+    raise ValueError(f"NUME_ORDRE {order} no encontrado en MED: {sorted(available)}")
+field = CREA_CHAMP(OPERATION="EXTR",TYPE_CHAM="NOEU_DEPL_R",
+    RESULTAT=modal,NOM_CHAM="DEPL",NUME_ORDRE=order)
+dx,_ = field.getValuesWithDescription(["DX"],[])
+dy,_ = field.getValuesWithDescription(["DY"],[])
+dz,_ = field.getValuesWithDescription(["DZ"],[])
+if not dx or len(dx)!=len(dy) or len(dx)!=len(dz):
+    raise RuntimeError("Campo modal incompleto")
+norm = max(math.sqrt(float(a)**2+float(b)**2+float(c)**2)
+           for a,b,c in zip(dx,dy,dz))
+if not math.isfinite(norm) or norm <= 0.:
+    raise RuntimeError("Norma modal invalida")
+scale = alpha*t/norm
+scaled = CREA_CHAMP(OPERATION="COMB",TYPE_CHAM="NOEU_DEPL_R",
+    COMB=(_F(CHAM_GD=field,COEF_R=scale),))
+initial = mesh.getCoordinates().toNumpy().copy()
+deformed = COPIER(CONCEPT=mesh)
+projected = PROJ_CHAMP(METHODE="COLLOCATION",CHAM_GD=scaled,
+    MAILLAGE_1=mesh,MAILLAGE_2=deformed)
+deformed = MODI_MAILLAGE(reuse=deformed,MAILLAGE=deformed,
+    DEFORME=_F(OPTION="TRAN",DEPL=projected))
+shift = deformed.getCoordinates().toNumpy()-initial
+amplitude = float(np.linalg.norm(shift,axis=1).max())
+if not math.isclose(amplitude,abs(alpha)*t,rel_tol=1e-6,abs_tol=1e-8):
+    raise RuntimeError("Amplitud modal diferente a alpha*t")
+IMPR_RESU(FORMAT="ASTER",UNITE=83,RESU=_F(MAILLAGE=deformed))
+IMPR_RESU(FORMAT="MED",UNITE=82,RESU=_F(MAILLAGE=deformed))
+if MPI.COMM_WORLD.Get_rank()==0:
+    write_json(root/"C03_Imperfection.json",{
+      "lba_positive_mode":p["positive_mode"],
+      "lba_order":order,"alpha_signed":alpha,
+      "requested_max_m":abs(alpha)*t,"actual_max_m":amplitude,
+      "actual_max_over_t":amplitude/t,
+      "modal_vector_max_m":norm,"scale":scale
+    })
+FIN()

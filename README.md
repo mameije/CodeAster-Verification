@@ -13,9 +13,10 @@ assumptions, finite-element models, independent reference solutions,
 numerical evidence and limitations **explicit and reproducible**.
 
 The project is intended for researchers, instructors and graduate students.
-It currently provides two **linear analysis / linear buckling analysis
-(LA/LBA)** benchmarks for circular cylindrical shells. Columns, plates
-and additional shell problems are planned; they are not yet implemented.
+It contains two **linear analysis / linear buckling analysis (LA/LBA)**
+benchmarks for complete circular cylinders and a third **geometrically
+nonlinear shell benchmark in preparation** (C03, Sabir–Lock–Wardle).
+Columns and plates are reserved for future cases.
 
 ## Available benchmarks
 
@@ -28,6 +29,15 @@ evaluated discrete analytical prediction from Brush and Almroth (1975).
 | --- | --- | ---: | ---: | ---: | --- |
 | [C01 — Radial pressure](Shells/C01_Radial_Pressure/README.md) | Uniform external radial pressure | 729.098 kPa | 730.641 kPa | −0.211% | **Benchmarked** |
 | [C02 — Axial compression](Shells/C02_Axial_Compression/README.md) | Uniform axial compression | 403.303 MPa | 417.354 MPa | −3.367% | **Benchmarked** |
+
+
+
+The new [C03 — Sabir–Lock–Wardle](Shells/C03_Sabir_Lock_Wardle/README.md)
+is currently **Prepared**, not Benchmarked: a hinged cylindrical roof with
+quarter/full models, LBA, modal imperfection and GNIA-Riks. It provides
+central-point and free-edge load–deflection histories, nominal arc-length
+tracking and optional tangent-stability eigenvalues. No C03 numerical result
+has yet been validated.
 
 The full **M01–M05 convergence tables**, reference equations, run IDs
 and scientific qualifications appear in
@@ -73,16 +83,16 @@ For axial compression, start from the repository root and use
 `cd Shells/C02_Axial_Compression` instead. Each benchmark's README
 describes its loads, restraints, configuration and execution options.
 
-**Important:** a new calculation or input preparation **clears that
-case's local `results/` directory**. Preserve results before
-rerunning. The `--plots-only` option regenerates figures from
-existing results without invoking the solver.
+**Important:** C01/C02 replace their local `results/` when preparing or
+running an analysis. C03 replaces only the requested **stage folder**,
+leaving its other results intact. The C01/C02 `--plots-only` option
+regenerates figures without invoking the solver.
 
 ## Repository structure
 
 | Location | Content |
 | --- | --- |
-| [Shells/](Shells/README.md) | Available cylindrical-shell benchmarks, C01 and C02 |
+| [Shells/](Shells/README.md) | C01, C02 and prepared C03 shell benchmarks |
 | [Columns/](Columns/README.md) | Reserved for future column stability benchmarks |
 | [Plates/](Plates/README.md) | Reserved for future plate stability benchmarks |
 | [VERIFICATION_CASES.md](VERIFICATION_CASES.md) | Scientific references, five-mesh comparisons, evidence and review status |
