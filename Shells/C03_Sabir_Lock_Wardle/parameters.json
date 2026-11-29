@@ -23,7 +23,7 @@
   },
   "riks": {
     "step_mode": "AUTO",
-    "total_arc_length_m": 0.03,
+    "total_arc_length_m": 0.025,
     "initial_arc_step_m": 0.0005,
     "fixed_arc_step_m": 0.002,
     "min_arc_step_m": 0.00001,
