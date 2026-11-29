@@ -1,12 +1,12 @@
 {
+  "units": "MN-m-s",
   "description": "C02 | Brush and Almroth, section 5.5b: uniform axial compression",
-  "units": "MN-m (E and stress/pressure in MN/m^2 = MPa)",
   "D": 1.016,
   "H": 0.508,
   "t": 0.00508,
   "E": 68947.57293168,
   "nu": 0.3,
-  "reference_stress_MPa": 1,
+  "reference_stress_MN_m2": 1,
   "num_modes": 6,
   "mesh_sizes_m": [
     0.15,
