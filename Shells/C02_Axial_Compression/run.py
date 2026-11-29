@@ -2,12 +2,14 @@
 """Prepare LA/LBA analyses and generate plots using the common C01-C03 CLI.
 
 Commands:
-  python3 run.py --stage lba --mesh-index 4
+  python3 run.py --stage lba                # All configured meshes
+  python3 run.py --stage lba --mesh-index 4 # Only M04
   python3 run.py --stage figures
   python3 run.py --stage lba --convergence
   python3 run.py --stage lba --mesh-index 4 --prepare-only
 
 Legacy invocations without --stage, and --plots-only, remain supported.
+Omitting --mesh-index runs all configured meshes for analysis stages.
 LA/LBA execution still resets results/; --stage figures never deletes it.
 """
 from __future__ import annotations
@@ -258,7 +260,7 @@ def main():
 
     p = read_parameters()
     count = len(p["mesh_sizes_m"])
-    indices = list(range(1, count+1)) if args.convergence else [args.mesh_index or 1]
+    indices = list(range(1, count+1)) if args.convergence or args.mesh_index is None else [args.mesh_index]
     if any(i < 1 or i > count for i in indices):
         parser.error(f"Mesh index must be between 1 and {count}")
     if not args.prepare_only:
