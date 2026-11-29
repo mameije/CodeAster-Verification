@@ -9,6 +9,8 @@ import csv
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parent
+FONT_INCREASE_PT=2
+POINT_SIZE_PT=4
 STUDIES=(("quarter/riks_perfect","Quarter, symmetric"),
          ("full/riks_perfect","Full, perfect"),
          ("full/riks_imperfect","Full, imperfect"))
@@ -47,6 +49,12 @@ def draw(curves,index):
     plt.rcParams["font.family"]="serif"
     plt.rcParams["font.serif"]=["Latin Modern Roman","DejaVu Serif"]
     plt.rcParams["svg.fonttype"]="none"
+    # Increase every displayed text size by 2 pt relative to Matplotlib defaults.
+    font_keys=("font.size","axes.titlesize","axes.labelsize",
+               "xtick.labelsize","ytick.labelsize","legend.fontsize")
+    plt.rcParams.update({key:font_manager.FontProperties(
+        size=plt.rcParamsDefault[key]).get_size_in_points()+FONT_INCREASE_PT
+        for key in font_keys})
     dest=ROOT/"results"/"plots"
     dest.mkdir(parents=True,exist_ok=True)
     for variable,xlabel,filename in (
@@ -54,7 +62,8 @@ def draw(curves,index):
             (2,"Nominal arc-length parameter s (m)","P_vs_arc.svg")):
         fig,ax=plt.subplots(figsize=(7.2,4.8))
         for label,w,arc,loads in curves:
-            ax.plot((w if variable==1 else arc),loads,label=label)
+            ax.plot((w if variable==1 else arc),loads,label=label,
+                    marker="o",markersize=POINT_SIZE_PT)
         ax.set_xlabel(xlabel)
         ax.set_ylabel("Equivalent full-roof force P (MN)")
         ax.set_title(f"C03 | M{index:02d} | Sabir-Lock-Wardle")
