@@ -151,6 +151,11 @@ def prepare(p,model,index,stage,imperfect):
             raise FileNotFoundError("Ejecutar primero LA/LBA de la misma malla")
         if checksum(mesh)!=checksum(lba_folder/"shell.mail"):
             raise ValueError("Malla perfecta incompatible con el LBA")
+        provenance = json.loads((lba_folder/"case.json").read_text(encoding="utf-8"))
+        for key in ("radius_m","length_m","half_angle_rad","thickness_m",
+                    "E_MN_m2","nu","reference_force_MN"):
+            if provenance[key] != case[key]:
+                raise ValueError(f"LBA incompatible con parametro {key}")
         with modes_csv.open(newline="",encoding="utf-8") as stream:
             modes={int(row["positive_mode"]):row for row in csv.DictReader(stream)}
         chosen=int(p["imperfection"]["mode_positive"])
@@ -174,6 +179,13 @@ def prepare(p,model,index,stage,imperfect):
             if metadata["lba_positive_mode"] != p["imperfection"]["mode_positive"] or not math.isclose(
                metadata["alpha_signed"],p["imperfection"]["amplitude_over_t"],rel_tol=0,abs_tol=1e-12):
                 raise ValueError("Imperfeccion existente incompatible con el JSON")
+            previous=json.loads((source/"case.json").read_text(encoding="utf-8"))
+            if previous["mesh_sha256"] != checksum(mesh):
+                raise ValueError("La imperfeccion pertenece a otra malla")
+            for key in ("radius_m","length_m","half_angle_rad","thickness_m",
+                        "E_MN_m2","nu","reference_force_MN"):
+                if previous[key]!=case[key]:
+                    raise ValueError(f"Imperfeccion incompatible con {key}")
             shutil.copyfile(source_mesh,mesh)
             case["mesh_sha256"]=checksum(mesh)
             case["imperfection"]=metadata

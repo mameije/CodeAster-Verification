@@ -28,6 +28,11 @@ def generate_mesh(path: Path, geometry: dict, nominal_size_m: float,
              math.ceil(axial_length / nominal_size_m))
     nt = max(4 if model == "full" else 2,
              math.ceil(angular_length / nominal_size_m))
+    # Centro FULL en un vertice QUAD9 (no en el nodo interno n.9).
+    # El centro debe poseer GDL para aplicar la carga y leer wc.
+    if model == "full":
+        nx += nx % 2
+        nt += nt % 2
     na, nb = 2 * nx, 2 * nt
     x0 = -L / 2 if model == "full" else 0.0
     t0 = -beta if model == "full" else 0.0
