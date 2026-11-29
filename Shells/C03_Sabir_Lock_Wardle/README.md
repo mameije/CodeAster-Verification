@@ -247,3 +247,16 @@ load–deflection curves with both Sze and Wardle.
 
 No Code_Aster 18.1.8 numerical run has been performed as part
 of this initial implementation review.
+
+## Standard command interface
+
+This case uses the common `run.py --stage ...` interface described in
+[COMMANDS.md](../../COMMANDS.md). In particular, the following command is
+equivalent to running the existing standalone plotting utility:
+
+```bash
+python3 run.py --stage figures --mesh-index 2
+```
+
+It reuses existing trajectory CSV files; no solver is run and no numerical
+results are deleted. The `plot_results.py` command remains supported.
