@@ -261,20 +261,8 @@ def main():
     if args.stage=="figures":
         if args.prepare_only or args.imperfect:
             parser.error("--stage figures cannot use --prepare-only or --imperfect")
-        from plot_results import draw, read_curves
-        created=0
-        for index in indices:
-            try:
-                curves=read_curves(index)
-            except FileNotFoundError:
-                if args.mesh_index is not None:
-                    raise
-                print(f"SKIPPED: M{index:02d} has no trajectory CSVs",flush=True)
-                continue
-            draw(curves,index)
-            created+=1
-        if not created:
-            raise FileNotFoundError("No trajectory CSVs found for any configured mesh")
+        from plot_results import draw_selected
+        draw_selected(indices,explicit=args.mesh_index is not None)
         return
     p=read_parameters()
     if args.imperfect and (args.stage!="riks" or args.model!="full"):
