@@ -2,7 +2,8 @@
 """Self-contained C03 runner (MN-m-s). No KC supervisors or Viento dependencies.
 
 Examples:
-  python3 run.py --stage lba --mesh-index 2
+  python3 run.py --stage lba                   # All configured meshes
+  python3 run.py --stage lba --mesh-index 2    # Only M02
   python3 run.py --stage figures --mesh-index 2
   python3 run.py --model quarter --stage riks --mesh-index 1
   python3 run.py --model full --stage riks --imperfect --mesh-index 1
@@ -235,7 +236,8 @@ def execute(folder,command,solver):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model",choices=("full","quarter"),default="full")
-    parser.add_argument("--mesh-index",type=int,default=1)
+    parser.add_argument("--mesh-index",type=int,default=None,
+                        help="One mesh index; omitted means all configured meshes")
     parser.add_argument("--stage",choices=("lba","imperfection","riks","figures","all"),
                         default="all")
     parser.add_argument("--imperfect",action="store_true",
@@ -243,17 +245,33 @@ def main():
     parser.add_argument("--prepare-only",action="store_true")
     parser.add_argument("--aster",default="run_aster")
     args=parser.parse_args()
-    # Figures are pure postprocessing; they neither validate solver parameters
-    # nor modify previous Code_Aster stage directories.
+    # Mesh selection is common to every stage: an omitted index means all.
+    mesh_sizes=json.loads((ROOT/"parameters.json").read_text(encoding="utf-8"))["mesh_sizes_m"]
+    indices=(list(range(1,len(mesh_sizes)+1)) if args.mesh_index is None
+             else [args.mesh_index])
+    if not indices or any(not 1<=index<=len(mesh_sizes) for index in indices):
+        parser.error("mesh-index is out of range")
+    # Figures are pure postprocessing; missing meshes are skipped only
+    # when plotting all configured meshes, not when explicitly requested.
     if args.stage=="figures":
         if args.prepare_only or args.imperfect:
             parser.error("--stage figures cannot use --prepare-only or --imperfect")
         from plot_results import draw, read_curves
-        draw(read_curves(args.mesh_index),args.mesh_index)
+        created=0
+        for index in indices:
+            try:
+                curves=read_curves(index)
+            except FileNotFoundError:
+                if args.mesh_index is not None:
+                    raise
+                print(f"SKIPPED: M{index:02d} has no trajectory CSVs",flush=True)
+                continue
+            draw(curves,index)
+            created+=1
+        if not created:
+            raise FileNotFoundError("No trajectory CSVs found for any configured mesh")
         return
     p=read_parameters()
-    if not 1<=args.mesh_index<=len(p["mesh_sizes_m"]):
-        parser.error("mesh-index is out of range")
     if args.imperfect and (args.stage!="riks" or args.model!="full"):
         parser.error("--imperfect requires --stage riks --model full")
     if args.stage=="all" and args.prepare_only:
@@ -268,11 +286,12 @@ def main():
                 ("riks",False),("riks",True)) if args.model=="full" else (("riks",False),)
     else:
         plan=((args.stage,args.imperfect),)
-    for stage,imperfect in plan:
-        folder,command=prepare(p,args.model,args.mesh_index,stage,imperfect)
-        print(f"PREPARED: {folder} | {command}",flush=True)
-        if not args.prepare_only:
-            execute(folder,command,args.aster)
+    for index in indices:
+        for stage,imperfect in plan:
+            folder,command=prepare(p,args.model,index,stage,imperfect)
+            print(f"PREPARED: {folder} | {command}",flush=True)
+            if not args.prepare_only:
+                execute(folder,command,args.aster)
 
 
 if __name__=="__main__":
