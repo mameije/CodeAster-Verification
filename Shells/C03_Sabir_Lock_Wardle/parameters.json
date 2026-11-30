@@ -41,13 +41,7 @@
       "include_rotations": false,
       "characteristic_length_m": null
     },
-    "pivot_diagnostics": true,
-    "eigenvalues": {
-      "enabled": false,
-      "interval": 1,
-      "geometric_stiffness": false,
-      "subspace_coefficient": 5
-    }
+    "pivot_diagnostics": true
   },
   "resources": {
     "ncpus": 2,
