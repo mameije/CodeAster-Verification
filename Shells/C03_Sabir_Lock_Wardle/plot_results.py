@@ -17,6 +17,10 @@ from pathlib import Path
 # ---------------------------------------------------------------------
 ROOT = Path(__file__).resolve().parent
 FONT_INCREASE_PT = 2
+FONT_FAMILY = "Latin Modern Roman"  # Upright prose, labels and tick numbers.
+MATH_FONTSET = "cm"  # Computer Modern math, matching Latin Modern typography.
+CAPTION_FONT_SIZE_PT = 10
+SVG_FONT_TYPE = "path"  # Vector glyphs prevent font substitution in SVG viewers.
 POINT_SIZE_PT = 2.0
 LINE_WIDTH_PT = 1.5
 TRANSITION_POINT_SIZE_PT = 4.0
@@ -33,7 +37,7 @@ STUDIES = (
 # Fixed inertia colors, identical across meshes and panels.
 INERTIA_COLORS = ("#009E73", "#E69F00", "#D55E00", "#CC79A7", "#0072B2")
 VARIABLES = (
-    ("wc_t", r"Central displacement $w_c/t$", "wc"),
+    ("wc_t", r"Central displacement $w_{\mathrm{c}}/t$", "wc"),
     ("arc_length_over_t", r"Nominal arc-length parameter $s/t$", "arc"),
 )
 
@@ -99,20 +103,31 @@ def read_curves(mesh_index):
 
 
 def configure_matplotlib():
-    """Keep the existing serif typography and editable SVG text."""
+    """Configure text and math fonts independently for consistent export."""
     import matplotlib
     matplotlib.use("Agg")
     from matplotlib import pyplot as plt
     from matplotlib import font_manager
-    font = Path("/usr/share/texmf/fonts/opentype/public/lm/lmroman10-regular.otf")
-    if font.is_file():
-        try:
+    # Register regular, italic, bold and bold-italic Latin Modern faces.
+    font_dir = Path("/usr/share/texmf/fonts/opentype/public/lm")
+    for face in ("regular", "italic", "bold", "bolditalic"):
+        font = font_dir / f"lmroman10-{face}.otf"
+        if font.is_file():
             font_manager.fontManager.addfont(str(font))
-        except (OSError, RuntimeError):
-            pass
+    try:
+        font_manager.findfont(FONT_FAMILY, fallback_to_default=False)
+    except ValueError:
+        raise RuntimeError(
+            f"Font {FONT_FAMILY!r} not found; install fonts-lmodern "
+            "or change FONT_FAMILY in the plot settings."
+        ) from None
     plt.rcParams["font.family"] = "serif"
-    plt.rcParams["font.serif"] = ["Latin Modern Roman", "DejaVu Serif"]
-    plt.rcParams["svg.fonttype"] = "none"
+    plt.rcParams["font.serif"] = [FONT_FAMILY]
+    plt.rcParams["text.usetex"] = False
+    plt.rcParams["mathtext.fontset"] = MATH_FONTSET
+    plt.rcParams["mathtext.default"] = "it"  # Italic mathematical variables.
+    plt.rcParams["axes.unicode_minus"] = True
+    plt.rcParams["svg.fonttype"] = SVG_FONT_TYPE
     font_keys = ("font.size", "axes.titlesize", "axes.labelsize",
                  "xtick.labelsize", "ytick.labelsize", "legend.fontsize")
     plt.rcParams.update({key: font_manager.FontProperties(
@@ -122,7 +137,7 @@ def configure_matplotlib():
 
 
 def save_figure(plt, fig, stem):
-    """Export vector SVG and publication-ready raster PNG."""
+    """Export self-contained vector SVG and publication-ready raster PNG."""
     dest = ROOT / "results" / "plots"
     dest.mkdir(parents=True, exist_ok=True)
     for extension in OUTPUT_FORMATS:
@@ -165,7 +180,7 @@ def draw(curves, index, reference):
         ax.set_ylabel(ylabel)
         ax.set_title(f"C03 | M{index:02d} | Sabir-Lock-Wardle")
         ax.legend()
-        fig.text(0.5, 0.02, ref_text, ha="center", fontsize=10)
+        fig.text(0.5, 0.02, ref_text, ha="center", fontsize=CAPTION_FONT_SIZE_PT)
         fig.tight_layout(rect=(0, 0.05, 1, 1))
         save_figure(plt, fig, f"M{index:02d}_P_vs_{suffix}")
 
@@ -218,7 +233,7 @@ def draw(curves, index, reference):
         fig.legend(handles=handles, loc="lower center",
                    bbox_to_anchor=(0.5, 0.075), ncol=min(len(handles), 6))
         fig.text(0.5, 0.025, ref_text + " | Open circles bracket changes in inertia.",
-                 ha="center", fontsize=10)
+                 ha="center", fontsize=CAPTION_FONT_SIZE_PT)
         fig.tight_layout(rect=(0, 0.19, 1, 0.94))
         save_figure(plt, fig, f"M{index:02d}_inertia_vs_{suffix}")
 
