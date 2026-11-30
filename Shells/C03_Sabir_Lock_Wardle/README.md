@@ -23,41 +23,64 @@ asymmetric bifurcation in the full roof.
 ## Units, geometry, material, and loading
 
 All current case inputs and mechanical outputs use **MN–m–s**. In particular,
-stress and Young's modulus are expressed in MN/m².
+stress and Young's modulus are expressed in $\mathrm{MN/m^2}$.
 
 | Quantity | Reference value |
 | --- | ---: |
-| Roof radius R | 2.540 m |
-| Full axial length L | 0.508 m |
-| Half-angle beta | 0.100 rad |
-| Thickness t | 0.00635 m |
-| Young's modulus E | 3102.75 MN/m² |
-| Poisson's ratio | 0.30 |
-| Reference central force | 0.001 MN |
+| Roof radius $R$ | $2.540\,\mathrm{m}$ |
+| Full axial length $L$ | $0.508\,\mathrm{m}$ |
+| Half-angle $\beta$ | $0.100\,\mathrm{rad}$ |
+| Thickness $t$ | $0.00635\,\mathrm{m}$ |
+| Young's modulus $E$ | $3102.75\,\mathrm{MN/m^2}$ |
+| Poisson's ratio $\nu$ | $0.30$ |
+| Reference central force $P_{\mathrm{ref}}$ | $0.001\,\mathrm{MN}$ |
 
-The axial, circumferential, and vertical coordinates are X, Y, and Z.
-The perfect midsurface is
+The axial, transverse, and vertical Cartesian coordinates are $X$, $Y$, and $Z$.
+The perfect midsurface is parametrized by the axial coordinate $X$ and
+circumferential angle $\theta$:
 
-```text
-Y = R*sin(theta)
-Z = R*(cos(theta) - cos(beta))
-```
+$$
+\begin{array}{rl}
+Y&=R\sin\theta\\[3pt]
+Z&=R(\cos\theta-\cos\beta)
+\end{array}
+$$
 
-The roof crown elevation is approximately 0.0127 m above its straight
+The roof crown elevation is approximately $0.0127\,\mathrm{m}$ above its straight
 hinged edges. The force acts vertically downwards at the roof center.
 
-The complete roof occupies `X in [-L/2,L/2]` and
-`theta in [-beta,beta]`. The quarter roof occupies
-`X in [0,L/2]` and `theta in [0,beta]`.
+The complete roof occupies
+
+$$
+X\in[-L/2,L/2],\qquad\theta\in[-\beta,\beta].
+$$
+
+The quarter roof occupies
+
+$$
+X\in[0,L/2],\qquad\theta\in[0,\beta].
+$$
 For the quarter model, the central nodal force is one quarter of the
 reference full-roof force. Reported `P_MN` is always the equivalent
-full-roof force.
+full-roof force:
+
+$$
+P=\lambda P_{\mathrm{ref}},
+$$
+
+where $\lambda$ is the load proportionality factor (`LPF`).
 
 Straight circumferential-end edges (`HINGE`) have the constrained
-degrees of freedom `DX=DY=DZ=DRY=DRZ=0` with axial rotation
-`DRX` free. The two curved free edges have no applied constraints.
+degrees of freedom
+
+$$
+u_X=u_Y=u_Z=\varphi_Y=\varphi_Z=0,
+$$
+
+corresponding to `DX`, `DY`, `DZ`, `DRY`, `DRZ`, with axial rotation
+$\varphi_X$ (`DRX`) free. The two curved free edges have no applied constraints.
 The quarter model adds the appropriate reflection-symmetry conditions
-at `X=0` and `Y=0`. The boundary conditions and their interaction
+at $X=0$ and $Y=0$. The boundary conditions and their interaction
 with the shell formulation must be checked in the first solver runs.
 
 ## Mesh and the loaded center node
@@ -96,8 +119,10 @@ not a substitute for verifying the finite-element solution.
 2. **Modal imperfection (full model):** use the selected `mode_positive`
    and signed `amplitude_over_t` in the JSON configuration. The mode is
    scaled with its maximum *vector* translational norm so that
-   `max_i ||delta x_i|| = abs(amplitude_over_t)*t`. The resulting mesh
-   and its measured maximum imperfection are saved for inspection.
+   $\max_i\lVert\delta\mathbf{x}_i\rVert=|\alpha|t$, where
+   $\alpha$ is the signed amplitude-to-thickness ratio specified by `amplitude_over_t`.
+   The resulting mesh and its measured maximum imperfection are saved
+   for inspection.
 3. **GNIA-Riks (full or quarter):** native `STAT_NON_LINE` using
    `ELAS`/`GROT_GDEP` and `LONG_ARC`. Both perfect and imperfect full
    models can be run. The quarter model is perfect and enforces the
@@ -155,28 +180,28 @@ previous runs. `run.py` validates these inputs and generates a local
 | `geometry.thickness_m` | 0.00635 | Shell thickness (m) |
 | `material.E_MN_m2` | 3102.75 | Young's modulus (MN/m²) |
 | `material.nu` | 0.3 | Poisson's ratio |
-| `reference_force_MN` | 0.001 | Reference full-roof central force (MN); actual equivalent force is LPF times this value |
+| `reference_force_MN` | 0.001 | Reference full-roof central force $P_{\mathrm{ref}}$ (MN); equivalent force $P=\lambda P_{\mathrm{ref}}$ |
 | `mesh_sizes_m` | [0.05, 0.025] | Nominal element sizes (m); list position defines M01, M02, etc. |
 | `lba_num_modes` | 8 | Target minimum number of positive LBA modes for the search band; the band can contain more modes |
 | `imperfection.mode_positive` | 1 | Index in ascending positive LBA load factors; not the MED order |
-| `imperfection.amplitude_over_t` | 0.01 | Signed modal amplitude divided by thickness; magnitude 0.01 means 1% of thickness |
+| `imperfection.amplitude_over_t` | 0.01 | Signed amplitude-to-thickness ratio $\alpha$; $|\alpha|=0.01$ means 1% of thickness |
 
 **Riks continuation** (all fields below belong to `riks`)
 
 | Field | Default | Meaning |
 | --- | ---: | --- |
 | `step_mode` | `AUTO` | Adaptive increments, or nominal equal increments with `FIXED` |
-| `total_arc_length_m` | 0.025 | Target total nominal arc-length parameter (m) |
-| `initial_arc_step_m` | 0.0005 | Initial AUTO increment (m) |
-| `fixed_arc_step_m` | 0.002 | Target FIXED increment (m); the interval is divided into ceil(total/step) equal increments |
-| `min_arc_step_m` | 0.00001 | Minimum AUTO increment (m) |
-| `max_arc_step_m` | 0.001 | Maximum AUTO increment (m) |
+| `total_arc_length_m` | 0.025 | Target total nominal arc-length parameter $s_{\mathrm{tot}}$ (m) |
+| `initial_arc_step_m` | 0.0005 | Initial AUTO increment $\Delta s_0$ (m) |
+| `fixed_arc_step_m` | 0.002 | Target FIXED increment $\Delta s_{\mathrm{fix}}$ (m); divide the interval into $\lceil s_{\mathrm{tot}}/\Delta s_{\mathrm{fix}}\rceil$ equal increments |
+| `min_arc_step_m` | 0.00001 | Minimum AUTO increment $\Delta s_{\min}$ (m) |
+| `max_arc_step_m` | 0.001 | Maximum AUTO increment $\Delta s_{\max}$ (m) |
 | `max_steps` | 200 | AUTO increment-count limit (`NB_PAS_MAXI`); also checked against the nominal FIXED count, not a Newton iteration limit |
 | `arc_scale_factor` | 1 | `COEF_MULT`; scales the native pseudo-time interval and increments consistently |
 | `fast_newton_iterations` | 4 | AUTO adaptation threshold for Newton iterations |
 | `step_increase_percent` | 25 | Requested AUTO step increase (%) after two consecutive increments satisfying the fast-iteration criterion; bounded by the configured step limits |
 | `max_newton_iterations` | 20 | Newton iteration limit per attempted increment (`ITER_GLOB_MAXI`) |
-| `relative_residual_tolerance` | 0.000001 | Relative global equilibrium residual tolerance (`RESI_GLOB_RELA`) |
+| `relative_residual_tolerance` | $10^{-6}$ | Relative global equilibrium residual tolerance (`RESI_GLOB_RELA`) |
 | `failure_subdivision_count` | 2 | Number of subincrements per failed-increment subdivision |
 | `failure_subdivision_levels` | 5 | Maximum nested subdivision levels |
 | `arc_length_control.nodes` | `all` | All eligible nodes in `PILOT_NODES`; only `all` is supported |
@@ -186,8 +211,14 @@ previous runs. `run.py` validates these inputs and generates a local
 
 The runner currently validates both AUTO and FIXED step settings even
 when only one mode is selected: all arc lengths and steps must be
-positive, min <= initial <= max < total, fixed < total, and the nominal
-FIXED step count cannot exceed `max_steps`. In FIXED mode the
+positive, and
+
+$$
+0<\Delta s_{\min}\leq\Delta s_0\leq\Delta s_{\max}<s_{\mathrm{tot}},
+\qquad 0<\Delta s_{\mathrm{fix}}<s_{\mathrm{tot}}.
+$$
+
+The nominal FIXED step count cannot exceed `max_steps`. In FIXED mode the
 `max_steps` check applies to the planned grid, not an explicit
 runtime cap on extra subdivided steps. Both modes retain the error
 subdivision policy. For finer sampling of the first bifurcation,
@@ -195,9 +226,18 @@ for example, use AUTO with initial and maximum steps of 0.0001 m
 and total arc 0.010 m; retain a compatible minimum, fixed step and
 increment-count limit. This example is not a change to the defaults.
 
-The recorded arc-length parameter is reconstructed as
-`s = (INST - INST_initial)/COEF_MULT`, consistent with the
-existing native `LONG_ARC` convention. It is **not** the physical
+The recorded arc-length parameter $s_i$ is reconstructed from the
+native pseudo-time $\tau_i$ (`INST`) and the scale factor $C$
+(`COEF_MULT`):
+
+$$
+\begin{array}{rl}
+s_i&=(\tau_i-\tau_0)/C\\[3pt]
+\Delta s_i&=(\tau_i-\tau_{i-1})/C
+\end{array}
+$$
+
+This is consistent with the existing native `LONG_ARC` convention. It is **not** the physical
 displacement of a particular node, nor the arc length of the
 load–central-displacement curve. Its scale can depend on the mesh
 and on the chosen pilotable DOFs. All available converged states
@@ -262,33 +302,59 @@ With `riks.pivot_diagnostics=true`, the Riks command requests
 With false, the runner retains the nonsymmetric Newton/MUMPS
 configuration and does not append inertia columns.
 
-For a real symmetric tangent, the symmetric indefinite factorization
-is a congruence: P^T K P = L D L^T. Sylvester's law of inertia
-preserves the numbers of positive, negative and zero eigenvalues.
-D may have 1-by-1 and 2-by-2 pivot blocks; the global MUMPS negative
-count is used, not a count of arbitrary diagonal entries or local
-per-rank counts. In parallel, check that the MUMPS configuration
-provides the full inertia (in particular, ICNTL(13)=1).
+For a real symmetric tangent $\mathbf{K}^{\star}$, including the
+Lagrange multiplier equations, the symmetric indefinite factorization is
+
+$$
+\mathbf{P}^{T}\mathbf{K}^{\star}\mathbf{P}
+=\mathbf{L}\mathbf{D}\mathbf{L}^{T}.
+$$
+
+Here $\mathbf{P}$ is a permutation matrix, $\mathbf{L}$ is a nonsingular
+lower triangular factor, and $\mathbf{D}$ is block diagonal. Sylvester's
+law of inertia states that congruent real symmetric matrices have
+the same inertia $(n_+,n_-,n_0)$, i.e. the same numbers of positive,
+negative and zero eigenvalues. Consequently,
+
+$$
+n_-(\mathbf{K}^{\star})=n_-(\mathbf{D}).
+$$
+
+The matrix $\mathbf{D}$ may have $1\times1$ and $2\times2$ pivot
+blocks; the global MUMPS negative count is used, not a count of
+arbitrary diagonal entries or local per-rank counts. In parallel,
+check that the MUMPS configuration provides the full inertia
+(in particular, `ICNTL(13)=1`).
 
 With the independent double-dualized constraints retained in C03,
-each linear constraint contributes two negative eigenvalues to the
-augmented system. The corrected count is therefore:
+each of the $m$ linear constraints contributes two negative
+eigenvalues to the augmented system. Let $\mathbf{K}_r$ be the
+physical tangent restricted to admissible displacements, and let
+$n_{\mathrm{Lagrange}}=2m$ be the total number of retained Lagrange
+multiplier DOFs. The corrected count is therefore:
+
+$$
+\boxed{n_-(\mathbf{K}_r)=n_-(\mathbf{K}^{\star})-n_{\mathrm{Lagrange}}}
+$$
+
+In terms of the CSV columns:
 
 ```text
 negative_eigenvalues = negative_pivots - lagrange_dofs
 ```
 
 The baseline is read from the actual assembled system reported in the
-message file: 500 for the tested full M01 mesh and 900 for full M02.
+message file: $n_{\mathrm{Lagrange}}=500$ for the tested full M01 mesh
+and $n_{\mathrm{Lagrange}}=900$ for full M02.
 It is not a hard-coded mesh constant. The assumptions are a symmetric
 tangent and independent double Lagrange constraints. A zero corrected
 count does not rule out a singular tangent. No critical mode or
 individual eigenvalue magnitude is obtained from this diagnostic.
 
-For the full perfect M01 run with 0.1 mm increments and total nominal
-arc 10 mm, the first negative physical direction appeared at step 33:
+For the full perfect M01 run with $\Delta s=0.1\,\mathrm{mm}$ and
+$s_{\mathrm{tot}}=10\,\mathrm{mm}$, the first negative physical direction appeared at step 33:
 
-| Step | Arc (mm) | LPF | Negative pivots | Lagrange DOFs | Corrected count |
+| Step | $s$ (mm) | $\lambda$ (LPF) | $n_-(\mathbf{K}^{\star})$ | $n_{\mathrm{Lagrange}}$ | $n_-(\mathbf{K}_r)$ |
 | ---: | ---: | ---: | ---: | ---: | ---: |
 | 32 | 3.2 | 0.522079 | 500 | 500 | 0 |
 | 33 | 3.3 | 0.528750 | 501 | 500 | 1 |
@@ -297,9 +363,15 @@ arc 10 mm, the first negative physical direction appeared at step 33:
 | 66 | 6.6 | 0.519268 | 503 | 500 | 3 |
 
 The first detection brackets the bifurcation on the increasing
-fundamental branch, approximately 0.522079 to 0.528750 in LPF.
-The previous converged step gives the conservative estimate; the
-negative count stays attached to the step where it was detected.
+fundamental branch, approximately
+
+$$
+0.522079\leq\lambda_{\mathrm{bif}}\leq0.528750.
+$$
+
+The previous converged step gives the conservative estimate
+$\lambda_{\mathrm{bif,inf}}=0.522079$; the negative count stays
+attached to the step where it was detected.
 The second negative direction appears near the first load maximum.
 These results refer to the supplied M01 trajectory, not the default
 step settings above. The diagnostic alone does not identify the type
@@ -330,8 +402,8 @@ not results belonging to other stages.
 - `C03_Riks_trajectory.csv`: every archived converged step,
   `pseudo_time`, `arc_increment_m`, `arc_length_m`,
   `arc_length_over_t`, load factor `LPF`, equivalent force `P_MN`,
-  central displacement `wc_m`/`wc_t` and free-edge midpoint
-  displacement `wb_m`/`wb_t`. Positive displacements point in the
+  central displacement $w_c$ and $w_c/t$ (`wc_m`/`wc_t`) and
+  free-edge midpoint displacement $w_b$ and $w_b/t$ (`wb_m`/`wb_t`). Positive displacements point in the
   downward load direction.
   When pivot diagnostics are enabled, three integer columns are
   appended to the same trajectory:
@@ -378,15 +450,15 @@ arc-length parameter. No curve interpolation is performed.
 The **first local load maxima** among the saved converged M02 Riks
 states, compared with the published reference values, are:
 
-| Model | First local maximum (MN) | Central displacement (m) | Published reference (MN) | Difference |
+| Model | First local maximum $P$ (MN) | Central displacement $w_c$ (m) | Published reference (MN) | Difference |
 | --- | ---: | ---: | ---: | ---: |
 | Quarter perfect | 0.000579047247 | 0.012443495 | **0.000585900** (Sze et al., Table 9d) | **−1.170%** |
 | Full perfect | 0.000582366169 | 0.012830814 | 0.000585900 (symmetric path) | **−0.603%** |
 | Full imperfect, $\delta_0/t=0.01$ | 0.000508262465 | 0.010553414 | ≈0.000520 (Wardle's asymmetric branch) | **≈−2.257%** |
 
 Sze et al. (2004), Table 9d, give the isotropic 6.35 mm roof's
-first maximum as $P/P_{\max}=0.1953$ with $P_{\max}=0.003$ MN,
-at $w_c=0.012892$ m. The model with a 1% nominal modal imperfection
+first maximum as $P/P_{\max}=0.1953$ with $P_{\max}=0.003\,\mathrm{MN}$,
+at $w_c=0.012892\,\mathrm{m}$. The model with a 1% nominal modal imperfection
 exhibits a first maximum approximately **12.725% lower** than the
 perfect full model. The comparison to the approximate Wardle maximum
 is indicative of the lower asymmetric path: an imperfect-model limit
@@ -394,7 +466,12 @@ is **not** the perfect model's exact bifurcation load.
 
 For full-model M02 LBA, the first positive eigenvalue is
 $\mu_1=0.664596999245$; its linear critical force is
-$0.000664596999245$ MN. The supplied first mode was identified as
+
+$$
+P_{\mathrm{cr,LBA}}=\mu_1P_{\mathrm{ref}}
+=0.000664596999245\,\mathrm{MN}.
+$$
+ The supplied first mode was identified as
 **antisymmetric** and was used as the imperfection shape
 (`mode_positive=1`, nominal `amplitude_over_t=0.01`).
 This linear load is not a nonlinear limit-point prediction.
@@ -403,7 +480,7 @@ The complete nine-value LBA spectrum is tabulated in
 
 The supplied Riks histories used `total_arc_length_m=0.025` and
 `max_arc_step_m=0.001`, with 200 maximum steps and automatic
-step adaptation; all three ended at 0.025 m. These parameters
+step adaptation; all three ended at $s_{\mathrm{tot}}=0.025\,\mathrm{m}$. These parameters
 describe those **specific runs** and need not match later defaults
 in `parameters.json`. The measured imperfection amplitude from
 `C03_Imperfection.json` has not been independently audited.
