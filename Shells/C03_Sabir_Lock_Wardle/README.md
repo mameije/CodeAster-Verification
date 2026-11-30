@@ -441,9 +441,45 @@ running Code_Aster:
 python3 plot_results.py --mesh-index 1
 ```
 
-The SVG files compare available full/quarter equilibrium paths
-as force versus central displacement and force versus nominal
-arc-length parameter. No curve interpolation is performed.
+Plots are exported as editable SVG and 300 dpi PNG in
+`results/plots/`. For each mesh, the full perfect model's first positive
+LBA load factor and its corresponding full-roof critical force are read
+from the full-model `C03_LBA_modes.csv`. This is a common reference for
+the quarter, full perfect and full imperfect Riks trajectories:
+
+$
+\bar P=\frac{P}{P_{\mathrm{cr,LBA}}},\qquad
+\bar w_c=\frac{w_c}{t},\qquad \bar s=\frac{s}{t}.
+$
+
+The figures report the LBA eigenvalue and dimensional critical force
+(in N), with a horizontal reference line at $\bar P=1$. The
+displacement and nominal arc-length ratios are read directly from each
+trajectory CSV, not recomputed from the current geometry parameters.
+
+| Output stem | Contents |
+| --- | --- |
+| `Mxx_P_vs_wc` | Normalized equilibrium paths versus central displacement |
+| `Mxx_P_vs_arc` | Normalized equilibrium paths versus nominal arc-length parameter |
+| `Mxx_inertia_vs_wc` | Physical negative-eigenvalue count along each path versus central displacement |
+| `Mxx_inertia_vs_arc` | Physical negative-eigenvalue count along each path versus nominal arc length |
+
+The comparison plots retain their previous filenames but now use
+dimensionless axes. All archived states remain in continuation order;
+no curve interpolation, smoothing or sorting by displacement is performed.
+In the inertia plots, colors identify equal endpoint counts and dashed
+segments with open circles bracket changes in the count. These intervals
+do not determine the exact singular state or its mode shape. A missing
+inertia column is not interpreted as zero; a panel without diagnostics is
+shown in gray, and inertia figures are omitted when no study has diagnostics.
+
+A full-model LBA CSV for the same mesh is required for normalization.
+An explicitly selected mesh without it raises an error; the all-mesh
+command reports and skips incomplete meshes. Marker sizes, line widths,
+font sizes, figure dimensions, colors and output formats are documented
+at the top of `plot_results.py`. The default archived-state markers
+are 2 pt instead of 4 pt; this changes only the presentation, not the
+continuation increments or numerical results.
 
 ## Reference comparison and verification status
 
@@ -497,7 +533,8 @@ M02 comparisons.
 for **every** mesh configured in `parameters.json` (M01 and M02
 in the current configuration). Specify `--mesh-index N` to select
 one mesh. For figures, omitting the index regenerates plots for each
-mesh that has available trajectory CSVs; no solver is invoked.
+mesh that has available trajectory CSVs and a full-model LBA reference;
+no solver is invoked.
 
 The standalone `python3 plot_results.py` command follows the same
 all-mesh default and accepts `--mesh-index N` to select one mesh.
