@@ -89,6 +89,11 @@ def read_parameters():
         raise ValueError("Invalid eigenvalue spectrum configuration")
     if type(spec["geometric_stiffness"]) is not bool or type(spec["subspace_coefficient"]) is not int or spec["subspace_coefficient"]<2:
         raise ValueError("Invalid CRIT_STAB parameters")
+    pivots = r.get("pivot_diagnostics", False)
+    if type(pivots) is not bool:
+        raise ValueError("pivot_diagnostics must be a boolean")
+    if pivots and spec["enabled"]:
+        raise ValueError("Disable CRIT_STAB when diagnosing Newton pivots")
     for k in ("ncpus","mpi_nbcpu","memory_limit_MB","time_limit_s"):
         if type(p["resources"][k]) is not int or p["resources"][k]<1:
             raise ValueError(f"Invalid resource: {k}")
@@ -235,6 +240,11 @@ def execute(folder,command,solver):
     }[command]
     if not (folder/needed).is_file():
         raise RuntimeError(f"Run finished without producing {needed}; inspect {log}")
+    if command=="C03_Riks":
+        case = json.loads((folder/"case.json").read_text(encoding="utf-8"))
+        if case["riks"].get("pivot_diagnostics", False):
+            from pivot_diagnostics import add_pivot_columns
+            add_pivot_columns(folder)
     print(f"FINISHED: {folder}")
 
 
