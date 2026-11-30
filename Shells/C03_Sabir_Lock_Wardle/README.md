@@ -119,7 +119,7 @@ not a substitute for verifying the finite-element solution.
 2. **Modal imperfection (full model):** use the selected `mode_positive`
    and signed `amplitude_over_t` in the JSON configuration. The mode is
    scaled with its maximum *vector* translational norm so that
-   $\max_i\lVert\delta\mathbf{x}_i\rVert=\lvert\alpha\rvertt$, where
+   $\max_i\lVert\delta\mathbf{x}_i\rVert=\lvert\alpha\rvert{}t$, where
    $\alpha$ is the signed amplitude-to-thickness ratio specified by `amplitude_over_t`.
    The resulting mesh and its measured maximum imperfection are saved
    for inspection.
