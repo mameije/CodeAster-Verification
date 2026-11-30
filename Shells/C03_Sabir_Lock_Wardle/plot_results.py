@@ -27,7 +27,7 @@ TRANSITION_POINT_SIZE_PT = 4.0
 FIGSIZE_COMPARISON = (7.2, 4.8)
 FIGSIZE_INERTIA = (13.0, 5.0)
 PNG_DPI = 300
-OUTPUT_FORMATS = ("svg", "png")
+OUTPUT_FORMATS = ("svg",)  # Add "png" to enable 300 dpi raster export.
 # Distinct line styles keep overlapping perfect paths distinguishable.
 STUDIES = (
     ("quarter/riks_perfect", "Quarter, symmetric", "#0072B2", "--"),
@@ -37,7 +37,7 @@ STUDIES = (
 # Fixed inertia colors, identical across meshes and panels.
 INERTIA_COLORS = ("#009E73", "#E69F00", "#D55E00", "#CC79A7", "#0072B2")
 VARIABLES = (
-    ("wc_t", r"Central displacement $w_{\mathrm{c}}/t$", "wc"),
+    ("wc_t", r"Central displacement $w_c/t$", "wc"),
     ("arc_length_over_t", r"Nominal arc-length parameter $s/t$", "arc"),
 )
 
@@ -123,6 +123,7 @@ def configure_matplotlib():
         ) from None
     plt.rcParams["font.family"] = "serif"
     plt.rcParams["font.serif"] = [FONT_FAMILY]
+    plt.rcParams["font.style"] = "normal"
     plt.rcParams["text.usetex"] = False
     plt.rcParams["mathtext.fontset"] = MATH_FONTSET
     plt.rcParams["mathtext.default"] = "it"  # Italic mathematical variables.
@@ -137,7 +138,7 @@ def configure_matplotlib():
 
 
 def save_figure(plt, fig, stem):
-    """Export self-contained vector SVG and publication-ready raster PNG."""
+    """Export the configured formats (SVG by default; PNG optional)."""
     dest = ROOT / "results" / "plots"
     dest.mkdir(parents=True, exist_ok=True)
     for extension in OUTPUT_FORMATS:
@@ -156,7 +157,7 @@ def format_axes(ax, xlabel):
     ax.set_axisbelow(True)
 
 
-def draw(curves, index, reference):
+def draw(curves, index, reference, mesh_size_mm):
     """Generate comparison and inertia figures for both abscissas."""
     from matplotlib.lines import Line2D
     plt = configure_matplotlib()
@@ -164,9 +165,10 @@ def draw(curves, index, reference):
     # P_MN is the equivalent full-roof force, including for the quarter.
     for curve in curves:
         curve["loads"] = [p/pcr for p in curve["values"]["P_MN"]]
-    ref_text = (rf"Full perfect LBA: $\mu_1={mu:.6f}$; "
-                rf"$P_{{\mathrm{{cr,LBA}}}}={pcr*1e6:.3f}$ N")
-    ylabel = r"Load $P/P_{\mathrm{cr,LBA}}$"
+    # Explicit upright numerals prevent Computer Modern italic digit glyphs.
+    ref_text = (rf"Full perfect LBA: $\mu_{{\mathrm{{1}}}}=\mathrm{{{mu:.6f}}}$; "
+                rf"$P_{{cr,\mathrm{{LBA}}}}=\mathrm{{{pcr*1e6:.3f}}}\,\mathrm{{N}}$")
+    ylabel = r"Load $P/P_{cr,\mathrm{LBA}}$"
     for key, xlabel, suffix in VARIABLES:
         # Figure 1: all studies in one plot, with the same reference load.
         fig, ax = plt.subplots(figsize=FIGSIZE_COMPARISON)
@@ -178,7 +180,7 @@ def draw(curves, index, reference):
                     zorder=3 if curve["label"].startswith("Quarter") else 2)
         format_axes(ax, xlabel)
         ax.set_ylabel(ylabel)
-        ax.set_title(f"C03 | M{index:02d} | Sabir-Lock-Wardle")
+        ax.set_title(f"Sabir-Lock-Wardle | Mesh Size = {mesh_size_mm:g} mm")
         ax.legend()
         fig.text(0.5, 0.02, ref_text, ha="center", fontsize=CAPTION_FONT_SIZE_PT)
         fig.tight_layout(rect=(0, 0.05, 1, 1))
@@ -226,10 +228,10 @@ def draw(curves, index, reference):
             ax.set_title(curve["label"])
         axes[0][0].set_ylabel(ylabel)
         handles = [Line2D([0], [0], color=colors[n], linewidth=2,
-                          label=rf"$n_-={n}$") for n in counts]
+                          label=rf"$n_{{\mathrm{{-}}}}=\mathrm{{{n}}}$") for n in counts]
         handles.append(Line2D([0], [0], color="0.45", linestyle="--",
                               label="Transition interval"))
-        fig.suptitle(f"C03 | M{index:02d} | Tangent stiffness inertia")
+        fig.suptitle(f"Sabir-Lock-Wardle | Tangent stiffness inertia | Mesh Size = {mesh_size_mm:g} mm")
         fig.legend(handles=handles, loc="lower center",
                    bbox_to_anchor=(0.5, 0.075), ncol=min(len(handles), 6))
         fig.text(0.5, 0.025, ref_text + " | Open circles bracket changes in inertia.",
@@ -240,8 +242,12 @@ def draw(curves, index, reference):
 
 def draw_selected(indices, explicit=False):
     """Draw available meshes; each must have its own full-model LBA CSV."""
+    # Report the nominal mesh size configured for the selected mesh index.
+    sizes = json.loads((ROOT/"parameters.json").read_text(encoding="utf-8"))["mesh_sizes_m"]
     created = 0
     for index in indices:
+        if not 1 <= index <= len(sizes):
+            raise ValueError(f"Mesh index out of range: {index}")
         try:
             curves = read_curves(index)
             reference = read_reference(index)
@@ -250,7 +256,7 @@ def draw_selected(indices, explicit=False):
                 raise
             print(f"SKIPPED: {exc}", flush=True)
             continue
-        draw(curves, index, reference)
+        draw(curves, index, reference, 1000.0*sizes[index-1])
         created += 1
     if not created:
         raise FileNotFoundError("No configured mesh has trajectories and a full LBA reference")
