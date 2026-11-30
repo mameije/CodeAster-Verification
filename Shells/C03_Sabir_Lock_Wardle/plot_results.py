@@ -159,7 +159,8 @@ def draw(curves, index, reference):
             ax.plot(curve["values"][key], curve["loads"],
                     label=curve["label"], color=curve["color"],
                     linestyle=curve["style"], linewidth=LINE_WIDTH_PT,
-                    marker="o", markersize=POINT_SIZE_PT)
+                    marker="o", markersize=POINT_SIZE_PT,
+                    zorder=3 if curve["label"].startswith("Quarter") else 2)
         format_axes(ax, xlabel)
         ax.set_ylabel(ylabel)
         ax.set_title(f"C03 | M{index:02d} | Sabir-Lock-Wardle")
