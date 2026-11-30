@@ -1,107 +1,254 @@
 # -*- coding: utf-8 -*-
-"""C03 comparison plots. Reads existing CSV files; never runs Code_Aster.
+"""C03 normalized equilibrium and tangent-inertia plots from existing CSVs.
 
-Output: results/plots/Mxx_P_vs_wc.svg and Mxx_P_vs_arc.svg.
-Force and displacement are expressed in MN and m.
+No solver is invoked. The full perfect LBA of each mesh supplies the
+common load reference for all three studies. CSV rows retain their
+original continuation order (including snap-back and negative loads).
 """
 import argparse
 import csv
 import json
+import math
 from pathlib import Path
 
-ROOT=Path(__file__).resolve().parent
-FONT_INCREASE_PT=2
-POINT_SIZE_PT=4
-STUDIES=(("quarter/riks_perfect","Quarter, symmetric"),
-         ("full/riks_perfect","Full, perfect"),
-         ("full/riks_imperfect","Full, imperfect"))
+# ---------------------------------------------------------------------
+# Plot settings: edit these constants to customize the figures.
+# Marker sizes and line widths are in points; figure sizes are in inches.
+# ---------------------------------------------------------------------
+ROOT = Path(__file__).resolve().parent
+FONT_INCREASE_PT = 2
+POINT_SIZE_PT = 2.0
+LINE_WIDTH_PT = 1.5
+TRANSITION_POINT_SIZE_PT = 4.0
+FIGSIZE_COMPARISON = (7.2, 4.8)
+FIGSIZE_INERTIA = (13.0, 5.0)
+PNG_DPI = 300
+OUTPUT_FORMATS = ("svg", "png")
+# Distinct line styles keep overlapping perfect paths distinguishable.
+STUDIES = (
+    ("quarter/riks_perfect", "Quarter, symmetric", "#0072B2", "--"),
+    ("full/riks_perfect", "Full, perfect", "#D55E00", "-"),
+    ("full/riks_imperfect", "Full, imperfect", "#009E73", "-."),
+)
+# Fixed inertia colors, identical across meshes and panels.
+INERTIA_COLORS = ("#009E73", "#E69F00", "#D55E00", "#CC79A7", "#0072B2")
+VARIABLES = (
+    ("wc_t", r"Central displacement $w_c/t$", "wc"),
+    ("arc_length_over_t", r"Nominal arc-length parameter $s/t$", "arc"),
+)
+
+
+def read_csv(path):
+    """Read archived states without sorting, resampling or interpolating."""
+    with path.open(newline="", encoding="utf-8") as stream:
+        return list(csv.DictReader(stream))
+
+
+def read_reference(index):
+    """Use the first positive full-model LBA load, not a quarter-model load."""
+    path = ROOT / "results" / "full" / f"M{index:02d}" / "lba" / "C03_LBA_modes.csv"
+    if not path.is_file():
+        raise FileNotFoundError(
+            f"Missing full-model LBA reference: {path}. "
+            f"Run --stage lba --model full --mesh-index {index} first."
+        )
+    modes = [(float(row["load_factor"]), float(row["linear_critical_force_MN"]))
+             for row in read_csv(path)]
+    positive = [(mu, force) for mu, force in modes
+                if math.isfinite(mu) and mu > 0]
+    if not positive:
+        raise ValueError(f"No positive LBA load factor in {path}")
+    mu, force = min(positive, key=lambda pair: pair[0])
+    if not math.isfinite(force) or force <= 0:
+        raise ValueError(f"Invalid critical force in {path}")
+    return mu, force
 
 
 def read_curves(mesh_index):
-    curves=[]
-    for name,label in STUDIES:
-        parts=name.split("/")
-        file=ROOT/"results"/parts[0]/f"M{mesh_index:02d}"/parts[1]/"C03_Riks_trajectory.csv"
-        if not file.is_file():
+    """Load available Riks studies, retaining optional physical inertia."""
+    curves = []
+    for name, label, color, style in STUDIES:
+        model, stage = name.split("/")
+        path = (ROOT / "results" / model / f"M{mesh_index:02d}" /
+                stage / "C03_Riks_trajectory.csv")
+        if not path.is_file():
             continue
-        with file.open(newline="",encoding="utf-8") as stream:
-            data=list(csv.DictReader(stream))
+        data = read_csv(path)
         if not data:
             continue
-        curves.append((label,[float(row["wc_m"]) for row in data],
-                      [float(row["arc_length_m"]) for row in data],
-                      [float(row["P_MN"]) for row in data]))
+        # Use the nondimensional displacements archived during each run,
+        # rather than re-normalizing with the current parameters.json.
+        values = {key: [float(row[key]) for row in data]
+                  for key in ("wc_t", "arc_length_over_t", "P_MN")}
+        if not all(math.isfinite(v) for col in values.values() for v in col):
+            raise ValueError(f"Nonfinite trajectory data in {path}")
+        # Old CSVs (or runs with pivot diagnostics disabled) may lack inertia.
+        # Missing inertia is never interpreted as zero negative eigenvalues.
+        counts = None
+        if "negative_eigenvalues" in data[0]:
+            counts = [int(row["negative_eigenvalues"]) for row in data]
+            if any(n < 0 for n in counts):
+                raise ValueError(f"Negative physical inertia count in {path}")
+        else:
+            print(f"Inertia unavailable: {path}")
+        curves.append(dict(label=label, color=color, style=style,
+                           values=values, counts=counts))
     if not curves:
-        raise FileNotFoundError("No trajectory CSV files found for the selected mesh index")
+        raise FileNotFoundError(f"M{mesh_index:02d} has no trajectory CSVs")
     return curves
 
 
-def draw(curves,index):
+def configure_matplotlib():
+    """Keep the existing serif typography and editable SVG text."""
     import matplotlib
     matplotlib.use("Agg")
     from matplotlib import pyplot as plt
     from matplotlib import font_manager
-    font=Path("/usr/share/texmf/fonts/opentype/public/lm/lmroman10-regular.otf")
+    font = Path("/usr/share/texmf/fonts/opentype/public/lm/lmroman10-regular.otf")
     if font.is_file():
         try:
             font_manager.fontManager.addfont(str(font))
-        except (OSError,RuntimeError):
+        except (OSError, RuntimeError):
             pass
-    plt.rcParams["font.family"]="serif"
-    plt.rcParams["font.serif"]=["Latin Modern Roman","DejaVu Serif"]
-    plt.rcParams["svg.fonttype"]="none"
-    # Increase every displayed text size by 2 pt relative to Matplotlib defaults.
-    font_keys=("font.size","axes.titlesize","axes.labelsize",
-               "xtick.labelsize","ytick.labelsize","legend.fontsize")
-    plt.rcParams.update({key:font_manager.FontProperties(
+    plt.rcParams["font.family"] = "serif"
+    plt.rcParams["font.serif"] = ["Latin Modern Roman", "DejaVu Serif"]
+    plt.rcParams["svg.fonttype"] = "none"
+    font_keys = ("font.size", "axes.titlesize", "axes.labelsize",
+                 "xtick.labelsize", "ytick.labelsize", "legend.fontsize")
+    plt.rcParams.update({key: font_manager.FontProperties(
         size=plt.rcParamsDefault[key]).get_size_in_points()+FONT_INCREASE_PT
         for key in font_keys})
-    dest=ROOT/"results"/"plots"
-    dest.mkdir(parents=True,exist_ok=True)
-    for variable,xlabel,filename in (
-            (1,"Central displacement wc (m)","P_vs_wc.svg"),
-            (2,"Nominal arc-length parameter s (m)","P_vs_arc.svg")):
-        fig,ax=plt.subplots(figsize=(7.2,4.8))
-        for label,w,arc,loads in curves:
-            ax.plot((w if variable==1 else arc),loads,label=label,
-                    marker="o",markersize=POINT_SIZE_PT)
-        ax.set_xlabel(xlabel)
-        ax.set_ylabel("Equivalent full-roof force P (MN)")
-        ax.set_title(f"C03 | M{index:02d} | Sabir-Lock-Wardle")
-        ax.grid(True)
-        ax.legend()
-        fig.tight_layout()
-        target=dest/f"M{index:02d}_{filename}"
-        fig.savefig(target)
-        plt.close(fig)
+    return plt
+
+
+def save_figure(plt, fig, stem):
+    """Export vector SVG and publication-ready raster PNG."""
+    dest = ROOT / "results" / "plots"
+    dest.mkdir(parents=True, exist_ok=True)
+    for extension in OUTPUT_FORMATS:
+        target = dest / f"{stem}.{extension}"
+        fig.savefig(target, dpi=PNG_DPI, bbox_inches="tight")
         print(f"Plot: {target}")
+    plt.close(fig)
+
+
+def format_axes(ax, xlabel):
+    """Common axes and LBA reference line for both plot types."""
+    ax.set_xlabel(xlabel)
+    ax.axhline(0, color="0.65", linewidth=0.7)
+    ax.axhline(1, color="0.35", linestyle=":", linewidth=1.0)
+    ax.grid(True, alpha=0.25)
+    ax.set_axisbelow(True)
+
+
+def draw(curves, index, reference):
+    """Generate comparison and inertia figures for both abscissas."""
+    from matplotlib.lines import Line2D
+    plt = configure_matplotlib()
+    mu, pcr = reference
+    # P_MN is the equivalent full-roof force, including for the quarter.
+    for curve in curves:
+        curve["loads"] = [p/pcr for p in curve["values"]["P_MN"]]
+    ref_text = (rf"Full perfect LBA: $\mu_1={mu:.6f}$; "
+                rf"$P_{{\mathrm{{cr,LBA}}}}={pcr*1e6:.3f}$ N")
+    ylabel = r"Load $P/P_{\mathrm{cr,LBA}}$"
+    for key, xlabel, suffix in VARIABLES:
+        # Figure 1: all studies in one plot, with the same reference load.
+        fig, ax = plt.subplots(figsize=FIGSIZE_COMPARISON)
+        for curve in curves:
+            ax.plot(curve["values"][key], curve["loads"],
+                    label=curve["label"], color=curve["color"],
+                    linestyle=curve["style"], linewidth=LINE_WIDTH_PT,
+                    marker="o", markersize=POINT_SIZE_PT,
+                    zorder=3 if curve["label"].startswith("Quarter") else 2)
+        format_axes(ax, xlabel)
+        ax.set_ylabel(ylabel)
+        ax.set_title(f"C03 | M{index:02d} | Sabir-Lock-Wardle")
+        ax.legend()
+        fig.text(0.5, 0.02, ref_text, ha="center", fontsize=10)
+        fig.tight_layout(rect=(0, 0.05, 1, 1))
+        save_figure(plt, fig, f"M{index:02d}_P_vs_{suffix}")
+
+        # Figure 2: one panel per available study, identical axis limits.
+        # Color only intervals whose two archived endpoint counts agree.
+        # A dashed segment and two open circles bracket a change in inertia;
+        # no exact bifurcation position is inferred within that interval.
+        known = [c for c in curves if c["counts"] is not None]
+        if not known:
+            continue
+        counts = sorted({n for c in known for n in c["counts"]})
+        cmap = plt.get_cmap("tab20")
+        colors = {n: INERTIA_COLORS[n] if n < len(INERTIA_COLORS)
+                  else cmap((n-len(INERTIA_COLORS)) % cmap.N) for n in counts}
+        fig, axes = plt.subplots(1, len(curves), sharex=True, sharey=True,
+                                squeeze=False, figsize=FIGSIZE_INERTIA)
+        for ax, curve in zip(axes[0], curves):
+            x, y, ns = curve["values"][key], curve["loads"], curve["counts"]
+            if ns is None:
+                ax.plot(x, y, color="0.55", linewidth=LINE_WIDTH_PT)
+                ax.text(0.5, 0.95, "Inertia unavailable",
+                        transform=ax.transAxes, ha="center", va="top")
+            else:
+                for i in range(1, len(x)):
+                    changed = ns[i-1] != ns[i]
+                    ax.plot(x[i-1:i+1], y[i-1:i+1],
+                            color="0.45" if changed else colors[ns[i]],
+                            linestyle="--" if changed else "-",
+                            linewidth=LINE_WIDTH_PT)
+                # Plot the actual archived points; do not add interpolated ones.
+                for n in sorted(set(ns)):
+                    ids = [i for i, v in enumerate(ns) if v == n]
+                    ax.plot([x[i] for i in ids], [y[i] for i in ids],
+                            linestyle="none", marker="o", color=colors[n],
+                            markersize=POINT_SIZE_PT)
+                for i in range(1, len(ns)):
+                    if ns[i-1] != ns[i]:
+                        ax.plot(x[i-1:i+1], y[i-1:i+1], linestyle="none",
+                                marker="o", markerfacecolor="none",
+                                markeredgecolor="0.25",
+                                markersize=TRANSITION_POINT_SIZE_PT)
+            format_axes(ax, xlabel)
+            ax.set_title(curve["label"])
+        axes[0][0].set_ylabel(ylabel)
+        handles = [Line2D([0], [0], color=colors[n], linewidth=2,
+                          label=rf"$n_-={n}$") for n in counts]
+        handles.append(Line2D([0], [0], color="0.45", linestyle="--",
+                              label="Transition interval"))
+        fig.suptitle(f"C03 | M{index:02d} | Tangent stiffness inertia")
+        fig.legend(handles=handles, loc="lower center",
+                   bbox_to_anchor=(0.5, 0.075), ncol=min(len(handles), 6))
+        fig.text(0.5, 0.025, ref_text + " | Open circles bracket changes in inertia.",
+                 ha="center", fontsize=10)
+        fig.tight_layout(rect=(0, 0.19, 1, 0.94))
+        save_figure(plt, fig, f"M{index:02d}_inertia_vs_{suffix}")
 
 
 def draw_selected(indices, explicit=False):
-    """Draw every available requested mesh; an explicit missing mesh is an error."""
-    created=0
+    """Draw available meshes; each must have its own full-model LBA CSV."""
+    created = 0
     for index in indices:
         try:
-            curves=read_curves(index)
-        except FileNotFoundError:
+            curves = read_curves(index)
+            reference = read_reference(index)
+        except FileNotFoundError as exc:
             if explicit:
                 raise
-            print(f"SKIPPED: M{index:02d} has no trajectory CSVs",flush=True)
+            print(f"SKIPPED: {exc}", flush=True)
             continue
-        draw(curves,index)
-        created+=1
+        draw(curves, index, reference)
+        created += 1
     if not created:
-        raise FileNotFoundError("No trajectory CSVs found for any configured mesh")
+        raise FileNotFoundError("No configured mesh has trajectories and a full LBA reference")
 
 
-if __name__=="__main__":
-    parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mesh-index",type=int,default=None,
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--mesh-index", type=int, default=None,
                         help="One mesh index; omitted means all configured meshes")
-    options=parser.parse_args()
-    sizes=json.loads((ROOT/"parameters.json").read_text(encoding="utf-8"))["mesh_sizes_m"]
-    indices=(list(range(1,len(sizes)+1)) if options.mesh_index is None
-             else [options.mesh_index])
-    if not indices or any(not 1<=index<=len(sizes) for index in indices):
+    options = parser.parse_args()
+    sizes = json.loads((ROOT/"parameters.json").read_text(encoding="utf-8"))["mesh_sizes_m"]
+    indices = (list(range(1, len(sizes)+1)) if options.mesh_index is None
+               else [options.mesh_index])
+    if not indices or any(not 1 <= index <= len(sizes) for index in indices):
         parser.error("mesh-index is out of range")
-    draw_selected(indices,explicit=options.mesh_index is not None)
+    draw_selected(indices, explicit=options.mesh_index is not None)
