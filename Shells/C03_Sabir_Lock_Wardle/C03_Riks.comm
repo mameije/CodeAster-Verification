@@ -2,8 +2,8 @@
 """C03 | GNIA-Riks of the full or quarter roof, without KC checks (MN-m-s).
 
 Arc-length control uses all active COQUE_3D nodes in PILOT_NODES.
-All converged states are archived. Optional CRIT_STAB never triggers
-INSTABILITE/ARRET. AUTO or equally spaced FIXED stepping is available.
+All converged states are archived. Optional Newton inertia diagnostics
+use MUMPS pivot counts. AUTO or equally spaced FIXED stepping is available.
 """
 from code_aster.Commands import *
 from pathlib import Path
@@ -26,8 +26,6 @@ pil = r["arc_length_control"]
 components = ("DX","DY","DZ")
 if pil["include_rotations"]:
     components += ("DRX","DRY","DRZ")
-spec = r["eigenvalues"]
-spectrum = bool(spec["enabled"])
 if cmult <= 0 or total <= 0 or nmax < 1:
     raise ValueError("Invalid arc length or maximum step count")
 
@@ -87,10 +85,7 @@ else:
 
 # Optional inertia diagnostic from the Newton factorization (no eigensolver).
 pivot_diagnostics = bool(r.get("pivot_diagnostics", False))
-if pivot_diagnostics and spectrum:
-    raise ValueError("Disable CRIT_STAB when diagnosing Newton pivots")
-
-symmetric = spectrum or pivot_diagnostics
+symmetric = pivot_diagnostics
 newton = _F(MATRICE="TANGENTE",REAC_ITER=1,
             MATR_RIGI_SYME="OUI" if symmetric else "NON")
 solver = _F(METHODE="MUMPS",TYPE_RESOL="SYMGEN" if symmetric else "NONSYM")
@@ -100,11 +95,6 @@ if pivot_diagnostics:
     solver = _F(METHODE="MUMPS",TYPE_RESOL="SYMGEN",
                 ELIM_LAGR="NON",NPREC=8)
     kwargs.update(INFO=2,INFO_DBG="FACTOR")
-if spectrum:
-    kwargs["CRIT_STAB"] = _F(TYPE="FLAMBEMENT",
-        PAS_CALC=int(spec["interval"]),
-        RIGI_GEOM="OUI" if spec["geometric_stiffness"] else "NON",
-        COEF_DIM_ESPACE=int(spec["subspace_coefficient"]))
 result = STAT_NON_LINE(MODELE=model,CHAM_MATER=mat,CARA_ELEM=section,
     EXCIT=excitation,
     COMPORTEMENT=_F(GROUP_MA="SHELL",RELATION="ELAS",
@@ -140,18 +130,6 @@ def values_by_inst(table):
 by_inst_center = values_by_inst(tab_center)
 by_inst_edge = values_by_inst(tab_edge)
 
-if spectrum:
-    table_spectrum = RECU_TABLE(CO=result,NOM_TABLE="ANALYSE_MODALE")
-    if MPI.COMM_WORLD.Get_rank()==0:
-        # Keep native Code_Aster field names only for extracting values.
-        native_columns = ("INST","NUME_INST","NB_MODE","NUME_MODE",
-                          "TYPE_MODE","CHAR_CRIT","NOM_OBJET","NOM_SD")
-        output_columns = ("pseudo_time","step_index","mode_count",
-                          "mode_number","mode_type","critical_value",
-                          "object_name","data_structure")
-        rows = [tuple(row.get(key,"") for key in native_columns)
-                for row in table_spectrum.EXTR_TABLE()]
-        write_csv(root/"C03_Riks_eigenvalues.csv",output_columns,rows)
 if MPI.COMM_WORLD.Get_rank()==0:
     rows = []
     previous_arc = 0.
