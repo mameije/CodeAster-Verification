@@ -249,17 +249,12 @@ not results belonging to other stages.
 - `C03_Riks_eigenvalues.csv`: optional `CRIT_STAB` output.
 
 The runner adds the pivot columns automatically after a successful
-Riks run, once the message file is closed. Existing diagnostic runs
-can be postprocessed without rerunning the solver:
-
-```bash
-python3 pivot_diagnostics.py results/full/M01/riks_perfect results/full/M02/riks_perfect
-```
-
-The postprocessor uses the saved `.mess` or `.log` containing the
-French factorization and archive diagnostics emitted by Code_Aster
-18.1.8. Repeating the command does not duplicate columns. If the
-diagnostics cannot be matched, the original CSV is left intact.
+Riks run, once the native Code_Aster message file (`C03_Riks.mess`)
+is closed. The separate `C03_Riks.log` captures the standard output
+and errors of the launcher (`run_aster`). The inertia extraction
+uses only the native message file, with the diagnostics emitted by
+Code_Aster 18.1.8. If the diagnostics cannot be matched, the original
+trajectory CSV is left intact.
 
 Once trajectory CSV files exist, plots can be generated without
 running Code_Aster:
