@@ -85,10 +85,21 @@ elif step_type=="FIXED":
 else:
     raise ValueError("step_mode must be AUTO or FIXED")
 
+# Optional inertia diagnostic from the Newton factorization (no eigensolver).
+pivot_diagnostics = bool(r.get("pivot_diagnostics", False))
+if pivot_diagnostics and spectrum:
+    raise ValueError("Disable CRIT_STAB when diagnosing Newton pivots")
+
+symmetric = spectrum or pivot_diagnostics
 newton = _F(MATRICE="TANGENTE",REAC_ITER=1,
-            MATR_RIGI_SYME="OUI" if spectrum else "NON")
-solver = _F(METHODE="MUMPS",TYPE_RESOL="SYMGEN" if spectrum else "NONSYM")
+            MATR_RIGI_SYME="OUI" if symmetric else "NON")
+solver = _F(METHODE="MUMPS",TYPE_RESOL="SYMGEN" if symmetric else "NONSYM")
 kwargs = {}
+if pivot_diagnostics:
+    # Retain the Lagrange equations so their inertia contribution is known.
+    solver = _F(METHODE="MUMPS",TYPE_RESOL="SYMGEN",
+                ELIM_LAGR="NON",NPREC=8)
+    kwargs.update(INFO=2,INFO_DBG="FACTOR")
 if spectrum:
     kwargs["CRIT_STAB"] = _F(TYPE="FLAMBEMENT",
         PAS_CALC=int(spec["interval"]),
