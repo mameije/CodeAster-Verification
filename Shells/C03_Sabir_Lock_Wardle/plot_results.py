@@ -29,7 +29,7 @@ TRANSITION_COLOR = "black"
 FIGSIZE_COMPARISON = (7.2, 4.8)
 FIGSIZE_INERTIA = (13.0, 5.0)
 PNG_DPI = 300
-OUTPUT_FORMATS = ("svg",)  # Add "png" to enable 300 dpi raster export.
+OUTPUT_FORMATS = ("svg","png")  # Add "png" to enable 300 dpi raster export.
 # Distinct line styles keep overlapping perfect paths distinguishable.
 STUDIES = (
     ("quarter/riks_perfect", "Quarter, symmetric", "#0072B2", "--"),
@@ -227,7 +227,7 @@ def draw(curves, index, reference, mesh_size_mm):
                                 color=TRANSITION_COLOR, linestyle="-",
                                 linewidth=TRANSITION_LINE_WIDTH_PT,
                                 marker="o", markersize=TRANSITION_POINT_SIZE_PT,
-                                markerfacecolor=TRANSITION_COLOR,
+                                markerfacecolor="none",
                                 markeredgecolor=TRANSITION_COLOR, zorder=5)
             format_axes(ax, xlabel)
             ax.set_title(curve["label"])
@@ -237,14 +237,14 @@ def draw(curves, index, reference, mesh_size_mm):
         handles.append(Line2D([0, 1], [0, 0], color=TRANSITION_COLOR,
                               linestyle="-", linewidth=TRANSITION_LINE_WIDTH_PT,
                               marker="o", markersize=TRANSITION_POINT_SIZE_PT,
-                              markerfacecolor=TRANSITION_COLOR,
+                              markerfacecolor="none",
                               markeredgecolor=TRANSITION_COLOR,
                               label="Transition interval"))
         fig.suptitle(f"Sabir-Lock-Wardle | Tangent stiffness inertia | Mesh Size = {mesh_size_mm:g} mm")
         fig.legend(handles=handles, loc="lower center",
                    bbox_to_anchor=(0.5, 0.075), ncol=min(len(handles), 6),
                    numpoints=2)
-        fig.text(0.5, 0.025, ref_text + " | Black circles bracket changes in tangent stiffness inertia.",
+        fig.text(0.5, 0.025, ref_text + " | Open circles bracket changes in tangent stiffness inertia.",
                  ha="center", fontsize=CAPTION_FONT_SIZE_PT)
         fig.tight_layout(rect=(0, 0.19, 1, 0.94))
         save_figure(plt, fig, f"M{index:02d}_inertia_vs_{suffix}")
