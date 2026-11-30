@@ -119,7 +119,7 @@ not a substitute for verifying the finite-element solution.
 2. **Modal imperfection (full model):** use the selected `mode_positive`
    and signed `amplitude_over_t` in the JSON configuration. The mode is
    scaled with its maximum *vector* translational norm so that
-   $\max_i\lVert\delta\mathbf{x}_i\rVert=|\alpha|t$, where
+   $\max_i\lVert\delta\mathbf{x}_i\rVert=\lvert\alpha\rvertt$, where
    $\alpha$ is the signed amplitude-to-thickness ratio specified by `amplitude_over_t`.
    The resulting mesh and its measured maximum imperfection are saved
    for inspection.
@@ -184,7 +184,7 @@ previous runs. `run.py` validates these inputs and generates a local
 | `mesh_sizes_m` | [0.05, 0.025] | Nominal element sizes (m); list position defines M01, M02, etc. |
 | `lba_num_modes` | 8 | Target minimum number of positive LBA modes for the search band; the band can contain more modes |
 | `imperfection.mode_positive` | 1 | Index in ascending positive LBA load factors; not the MED order |
-| `imperfection.amplitude_over_t` | 0.01 | Signed amplitude-to-thickness ratio $\alpha$; $|\alpha|=0.01$ means 1% of thickness |
+| `imperfection.amplitude_over_t` | 0.01 | Signed amplitude-to-thickness ratio $\alpha$; $\lvert\alpha\rvert=0.01$ means 1% of thickness |
 
 **Riks continuation** (all fields below belong to `riks`)
 
