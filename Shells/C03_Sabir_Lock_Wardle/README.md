@@ -102,16 +102,12 @@ not a substitute for verifying the finite-element solution.
    `ELAS`/`GROT_GDEP` and `LONG_ARC`. Both perfect and imperfect full
    models can be run. The quarter model is perfect and enforces the
    symmetric equilibrium path.
-4. **Optional stability spectrum:** `CRIT_STAB` can run at a
-   configurable step interval. It records results without requesting
-   an `INSTABILITE/ARRET` event. When enabled, a symmetric tangent
-   matrix is requested.
-
-5. **Newton inertia diagnostic (default):** `riks.pivot_diagnostics=true`
-   requests a symmetric tangent and MUMPS `SYMGEN`, with
-   `ELIM_LAGR=NON`, `NPREC=8`, `INFO=2` and `INFO_DBG=FACTOR`.
-   No additional eigenproblem is solved. This option is mutually
-   exclusive with `riks.eigenvalues.enabled=true`.
+4. **Newton inertia diagnostic (default):** `riks.pivot_diagnostics=true`
+   detects negative directions of the constrained tangent using the
+   MUMPS factorization already performed during Newton iterations.
+   The trajectory is postprocessed after the solver finishes, without
+   an additional eigenproblem, mode extraction or instability cutoff.
+   The separate LA/LBA eigenvalue calculation remains available.
 
 No KC limits, automatic instability cutoffs, or external stability
 supervisors are part of this benchmark.
@@ -140,9 +136,64 @@ The two step modes are:
 | `AUTO` | Automatic adaptation from `initial_arc_step_m`, between `min_arc_step_m` and `max_arc_step_m` |
 | `FIXED` | Nominally equal steps; nonconvergent steps may be subdivided by Code_Aster |
 
-The configuration also exposes `total_arc_length_m`,
-`fixed_arc_step_m`, `max_steps`, Newton convergence controls,
-failure subdivisions, and `arc_scale_factor`.
+### Parameters in `parameters.json`
+
+This file is the single editable input for the case. The values below
+describe the committed defaults, not necessarily the settings of
+previous runs. `run.py` validates these inputs and generates a local
+`case.json` and `.export` for each execution.
+
+**Geometry, material, loading and discretization**
+
+| JSON field | Default | Meaning |
+| --- | ---: | --- |
+| `description` | C03 benchmark label | Descriptive metadata |
+| `units` | `MN-m-s` | Required units convention |
+| `geometry.radius_m` | 2.54 | Midsurface radius (m) |
+| `geometry.length_m` | 0.508 | Full axial length (m) |
+| `geometry.half_angle_rad` | 0.1 | Circumferential half-angle (rad) |
+| `geometry.thickness_m` | 0.00635 | Shell thickness (m) |
+| `material.E_MN_m2` | 3102.75 | Young's modulus (MN/m²) |
+| `material.nu` | 0.3 | Poisson's ratio |
+| `reference_force_MN` | 0.001 | Reference full-roof central force (MN); actual equivalent force is LPF times this value |
+| `mesh_sizes_m` | [0.05, 0.025] | Nominal element sizes (m); list position defines M01, M02, etc. |
+| `lba_num_modes` | 8 | Target minimum number of positive LBA modes for the search band; the band can contain more modes |
+| `imperfection.mode_positive` | 1 | Index in ascending positive LBA load factors; not the MED order |
+| `imperfection.amplitude_over_t` | 0.01 | Signed modal amplitude divided by thickness; magnitude 0.01 means 1% of thickness |
+
+**Riks continuation** (all fields below belong to `riks`)
+
+| Field | Default | Meaning |
+| --- | ---: | --- |
+| `step_mode` | `AUTO` | Adaptive increments, or nominal equal increments with `FIXED` |
+| `total_arc_length_m` | 0.025 | Target total nominal arc-length parameter (m) |
+| `initial_arc_step_m` | 0.0005 | Initial AUTO increment (m) |
+| `fixed_arc_step_m` | 0.002 | Target FIXED increment (m); the interval is divided into ceil(total/step) equal increments |
+| `min_arc_step_m` | 0.00001 | Minimum AUTO increment (m) |
+| `max_arc_step_m` | 0.001 | Maximum AUTO increment (m) |
+| `max_steps` | 200 | AUTO increment-count limit (`NB_PAS_MAXI`); also checked against the nominal FIXED count, not a Newton iteration limit |
+| `arc_scale_factor` | 1 | `COEF_MULT`; scales the native pseudo-time interval and increments consistently |
+| `fast_newton_iterations` | 4 | AUTO adaptation threshold for Newton iterations |
+| `step_increase_percent` | 25 | Requested AUTO step increase (%) after two consecutive increments satisfying the fast-iteration criterion; bounded by the configured step limits |
+| `max_newton_iterations` | 20 | Newton iteration limit per attempted increment (`ITER_GLOB_MAXI`) |
+| `relative_residual_tolerance` | 0.000001 | Relative global equilibrium residual tolerance (`RESI_GLOB_RELA`) |
+| `failure_subdivision_count` | 2 | Number of subincrements per failed-increment subdivision |
+| `failure_subdivision_levels` | 5 | Maximum nested subdivision levels |
+| `arc_length_control.nodes` | `all` | All eligible nodes in `PILOT_NODES`; only `all` is supported |
+| `arc_length_control.include_rotations` | false | Include rotational DOFs in the native pilot metric only if true |
+| `arc_length_control.characteristic_length_m` | null | Optional documented length scale; does not weight rotations in the current implementation |
+| `pivot_diagnostics` | true | Enable symmetric MUMPS factorization and extract its inertia after the run |
+
+The runner currently validates both AUTO and FIXED step settings even
+when only one mode is selected: all arc lengths and steps must be
+positive, min <= initial <= max < total, fixed < total, and the nominal
+FIXED step count cannot exceed `max_steps`. In FIXED mode the
+`max_steps` check applies to the planned grid, not an explicit
+runtime cap on extra subdivided steps. Both modes retain the error
+subdivision policy. For finer sampling of the first bifurcation,
+for example, use AUTO with initial and maximum steps of 0.0001 m
+and total arc 0.010 m; retain a compatible minimum, fixed step and
+increment-count limit. This example is not a change to the defaults.
 
 The recorded arc-length parameter is reconstructed as
 `s = (INST - INST_initial)/COEF_MULT`, consistent with the
@@ -189,14 +240,70 @@ or any other case are needed. Each case is self-contained.
 
 ### MPI and OpenMP resources
 
-The `resources` settings `mpi_nbcpu` and `ncpus` are independently
-configurable positive integers; no single-MPI-process restriction applies.
-For instance, `mpi_nbcpu=4` and `ncpus=1` request four MPI processes
-with one OpenMP thread each. The runner writes these values to the generated
-Code_Aster `.export` file. MPI execution has not yet been validated for all
-C03 stages. Inspect the Code_Aster logs and numerical results when testing
-new process/thread configurations.
+| Field in `resources` | Default | Meaning |
+| --- | ---: | --- |
+| `mpi_nbcpu` | 4 | Number of MPI ranks |
+| `ncpus` | 2 | Number of OpenMP threads per MPI rank |
+| `memory_limit_MB` | 4096 | Memory limit passed as `P memory_limit` in the export file (MB) |
+| `time_limit_s` | 3600 | Time limit passed as `P time_limit` (s) |
 
+The current defaults request four MPI ranks with two OpenMP threads
+per rank. All four resource inputs are independently configurable
+positive integers. M01 and M02 full-perfect pivot diagnostics have
+been run with this MPI/thread configuration. Other combinations and
+analysis stages should be checked using the solver logs and results.
+
+
+## Stability from Newton pivots
+
+With `riks.pivot_diagnostics=true`, the Riks command requests
+`MATR_RIGI_SYME="OUI"`, `METHODE="MUMPS"`, `TYPE_RESOL="SYMGEN"`,
+`ELIM_LAGR="NON"`, `NPREC=8`, `INFO=2` and `INFO_DBG="FACTOR"`.
+With false, the runner retains the nonsymmetric Newton/MUMPS
+configuration and does not append inertia columns.
+
+For a real symmetric tangent, the symmetric indefinite factorization
+is a congruence: P^T K P = L D L^T. Sylvester's law of inertia
+preserves the numbers of positive, negative and zero eigenvalues.
+D may have 1-by-1 and 2-by-2 pivot blocks; the global MUMPS negative
+count is used, not a count of arbitrary diagonal entries or local
+per-rank counts. In parallel, check that the MUMPS configuration
+provides the full inertia (in particular, ICNTL(13)=1).
+
+With the independent double-dualized constraints retained in C03,
+each linear constraint contributes two negative eigenvalues to the
+augmented system. The corrected count is therefore:
+
+```text
+negative_eigenvalues = negative_pivots - lagrange_dofs
+```
+
+The baseline is read from the actual assembled system reported in the
+message file: 500 for the tested full M01 mesh and 900 for full M02.
+It is not a hard-coded mesh constant. The assumptions are a symmetric
+tangent and independent double Lagrange constraints. A zero corrected
+count does not rule out a singular tangent. No critical mode or
+individual eigenvalue magnitude is obtained from this diagnostic.
+
+For the full perfect M01 run with 0.1 mm increments and total nominal
+arc 10 mm, the first negative physical direction appeared at step 33:
+
+| Step | Arc (mm) | LPF | Negative pivots | Lagrange DOFs | Corrected count |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 32 | 3.2 | 0.522079 | 500 | 500 | 0 |
+| 33 | 3.3 | 0.528750 | 501 | 500 | 1 |
+| 49 | 4.9 | 0.583671 | 501 | 500 | 1 |
+| 50 | 5.0 | 0.583527 | 502 | 500 | 2 |
+| 66 | 6.6 | 0.519268 | 503 | 500 | 3 |
+
+The first detection brackets the bifurcation on the increasing
+fundamental branch, approximately 0.522079 to 0.528750 in LPF.
+The previous converged step gives the conservative estimate; the
+negative count stays attached to the step where it was detected.
+The second negative direction appears near the first load maximum.
+These results refer to the supplied M01 trajectory, not the default
+step settings above. The diagnostic alone does not identify the type
+of critical point or the mode shape.
 
 ## Output files
 
@@ -246,7 +353,6 @@ not results belonging to other stages.
   The original columns and their values are preserved.
 
 - `C03_Riks.med`: complete archived displacement field history.
-- `C03_Riks_eigenvalues.csv`: optional `CRIT_STAB` output.
 
 The runner adds the pivot columns automatically after a successful
 Riks run, once the native Code_Aster message file (`C03_Riks.mess`)
@@ -304,8 +410,9 @@ in `parameters.json`. The measured imperfection amplitude from
 
 **State: Benchmarked.** M02 agreement with the published symmetric
 and asymmetric responses is documented. The remaining M01–M02
-nonlinear mesh comparison and optional tangent-eigenvalue study are
-separate tasks and do not invalidate these M02 comparisons.
+nonlinear mesh comparison and refinement of the inertia-based
+bifurcation interval are separate tasks and do not invalidate these
+M02 comparisons.
 
 ## Standard command interface
 

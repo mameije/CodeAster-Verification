@@ -85,16 +85,9 @@ def read_parameters():
     lc = pil.get("characteristic_length_m")
     if lc is not None:
         valid_number(lc,"characteristic_length_m")
-    spec = r["eigenvalues"]
-    if type(spec["enabled"]) is not bool or type(spec["interval"]) is not int or spec["interval"]<1:
-        raise ValueError("Invalid eigenvalue spectrum configuration")
-    if type(spec["geometric_stiffness"]) is not bool or type(spec["subspace_coefficient"]) is not int or spec["subspace_coefficient"]<2:
-        raise ValueError("Invalid CRIT_STAB parameters")
     pivots = r.get("pivot_diagnostics", False)
     if type(pivots) is not bool:
         raise ValueError("pivot_diagnostics must be a boolean")
-    if pivots and spec["enabled"]:
-        raise ValueError("Disable CRIT_STAB when diagnosing Newton pivots")
     for k in ("ncpus","mpi_nbcpu","memory_limit_MB","time_limit_s"):
         if type(p["resources"][k]) is not int or p["resources"][k]<1:
             raise ValueError(f"Invalid resource: {k}")
