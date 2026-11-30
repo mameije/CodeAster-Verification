@@ -470,8 +470,9 @@ trajectory CSV, not recomputed from the current geometry parameters.
 The comparison plots retain their previous filenames but now use
 dimensionless axes. All archived states remain in continuation order;
 no curve interpolation, smoothing or sorting by displacement is performed.
-In the inertia plots, colors identify equal endpoint counts and dashed
-segments with open circles bracket changes in the count. These intervals
+In the inertia plots, colors identify equal endpoint counts. A thin black
+segment with filled black circles at both converged endpoints brackets
+each change in the count, matching the transition-interval legend. These intervals
 do not determine the exact singular state or its mode shape. A missing
 inertia column is not interpreted as zero; a panel without diagnostics is
 shown in gray, and inertia figures are omitted when no study has diagnostics.

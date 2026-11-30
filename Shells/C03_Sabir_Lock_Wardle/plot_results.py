@@ -24,6 +24,8 @@ SVG_FONT_TYPE = "path"  # Vector glyphs prevent font substitution in SVG viewers
 POINT_SIZE_PT = 2.0
 LINE_WIDTH_PT = 1.5
 TRANSITION_POINT_SIZE_PT = 4.0
+TRANSITION_LINE_WIDTH_PT = 1.0
+TRANSITION_COLOR = "black"
 FIGSIZE_COMPARISON = (7.2, 4.8)
 FIGSIZE_INERTIA = (13.0, 5.0)
 PNG_DPI = 300
@@ -188,7 +190,7 @@ def draw(curves, index, reference, mesh_size_mm):
 
         # Figure 2: one panel per available study, identical axis limits.
         # Color only intervals whose two archived endpoint counts agree.
-        # A dashed segment and two open circles bracket a change in inertia;
+        # A thin black segment and two filled black circles bracket a change in inertia;
         # no exact bifurcation position is inferred within that interval.
         known = [c for c in curves if c["counts"] is not None]
         if not known:
@@ -207,11 +209,10 @@ def draw(curves, index, reference, mesh_size_mm):
                         transform=ax.transAxes, ha="center", va="top")
             else:
                 for i in range(1, len(x)):
-                    changed = ns[i-1] != ns[i]
-                    ax.plot(x[i-1:i+1], y[i-1:i+1],
-                            color="0.45" if changed else colors[ns[i]],
-                            linestyle="--" if changed else "-",
-                            linewidth=LINE_WIDTH_PT)
+                    if ns[i-1] == ns[i]:
+                        ax.plot(x[i-1:i+1], y[i-1:i+1],
+                                color=colors[ns[i]], linestyle="-",
+                                linewidth=LINE_WIDTH_PT)
                 # Plot the actual archived points; do not add interpolated ones.
                 for n in sorted(set(ns)):
                     ids = [i for i, v in enumerate(ns) if v == n]
@@ -220,21 +221,30 @@ def draw(curves, index, reference, mesh_size_mm):
                             markersize=POINT_SIZE_PT)
                 for i in range(1, len(ns)):
                     if ns[i-1] != ns[i]:
-                        ax.plot(x[i-1:i+1], y[i-1:i+1], linestyle="none",
-                                marker="o", markerfacecolor="none",
-                                markeredgecolor="0.25",
-                                markersize=TRANSITION_POINT_SIZE_PT)
+                        # Highlight both actual converged endpoints, not an
+                        # interpolated critical state. Use the legend's style.
+                        ax.plot(x[i-1:i+1], y[i-1:i+1],
+                                color=TRANSITION_COLOR, linestyle="-",
+                                linewidth=TRANSITION_LINE_WIDTH_PT,
+                                marker="o", markersize=TRANSITION_POINT_SIZE_PT,
+                                markerfacecolor=TRANSITION_COLOR,
+                                markeredgecolor=TRANSITION_COLOR, zorder=5)
             format_axes(ax, xlabel)
             ax.set_title(curve["label"])
         axes[0][0].set_ylabel(ylabel)
         handles = [Line2D([0], [0], color=colors[n], linewidth=2,
                           label=rf"$n_{{\mathrm{{-}}}}=\mathrm{{{n}}}$") for n in counts]
-        handles.append(Line2D([0], [0], color="0.45", linestyle="--",
+        handles.append(Line2D([0, 1], [0, 0], color=TRANSITION_COLOR,
+                              linestyle="-", linewidth=TRANSITION_LINE_WIDTH_PT,
+                              marker="o", markersize=TRANSITION_POINT_SIZE_PT,
+                              markerfacecolor=TRANSITION_COLOR,
+                              markeredgecolor=TRANSITION_COLOR,
                               label="Transition interval"))
         fig.suptitle(f"Sabir-Lock-Wardle | Tangent stiffness inertia | Mesh Size = {mesh_size_mm:g} mm")
         fig.legend(handles=handles, loc="lower center",
-                   bbox_to_anchor=(0.5, 0.075), ncol=min(len(handles), 6))
-        fig.text(0.5, 0.025, ref_text + " | Open circles bracket changes in inertia.",
+                   bbox_to_anchor=(0.5, 0.075), ncol=min(len(handles), 6),
+                   numpoints=2)
+        fig.text(0.5, 0.025, ref_text + " | Black circles bracket changes in tangent stiffness inertia.",
                  ha="center", fontsize=CAPTION_FONT_SIZE_PT)
         fig.tight_layout(rect=(0, 0.19, 1, 0.94))
         save_figure(plt, fig, f"M{index:02d}_inertia_vs_{suffix}")
