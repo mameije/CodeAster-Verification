@@ -107,6 +107,12 @@ not a substitute for verifying the finite-element solution.
    an `INSTABILITE/ARRET` event. When enabled, a symmetric tangent
    matrix is requested.
 
+5. **Newton inertia diagnostic (default):** `riks.pivot_diagnostics=true`
+   requests a symmetric tangent and MUMPS `SYMGEN`, with
+   `ELIM_LAGR=NON`, `NPREC=8`, `INFO=2` and `INFO_DBG=FACTOR`.
+   No additional eigenproblem is solved. This option is mutually
+   exclusive with `riks.eigenvalues.enabled=true`.
+
 No KC limits, automatic instability cutoffs, or external stability
 supervisors are part of this benchmark.
 
@@ -220,8 +226,40 @@ not results belonging to other stages.
   central displacement `wc_m`/`wc_t` and free-edge midpoint
   displacement `wb_m`/`wb_t`. Positive displacements point in the
   downward load direction.
+  When pivot diagnostics are enabled, three integer columns are
+  appended to the same trajectory:
+
+  | Column | Meaning |
+  | --- | --- |
+  | `negative_pivots` | Global MUMPS negative-pivot count |
+  | `lagrange_dofs` | Number of double Lagrange multiplier DOFs, read from the solver |
+  | `negative_eigenvalues` | Physical negative-eigenvalue count estimated as the difference of the two preceding columns |
+
+  The initial row uses the first factorization. Each subsequent row
+  uses the last successful Newton factorization before that state is
+  archived (not an additional factorization at exact equilibrium).
+  Failed increment attempts are excluded. Step order and pseudo-time
+  are checked against the existing trajectory before replacing the CSV.
+  The correction assumes independent, double-dualized constraints and
+  the symmetric tangent. Zero corrected negative eigenvalues indicates
+  no negative directions; it does not by itself exclude a singular state.
+  The original columns and their values are preserved.
+
 - `C03_Riks.med`: complete archived displacement field history.
 - `C03_Riks_eigenvalues.csv`: optional `CRIT_STAB` output.
+
+The runner adds the pivot columns automatically after a successful
+Riks run, once the message file is closed. Existing diagnostic runs
+can be postprocessed without rerunning the solver:
+
+```bash
+python3 pivot_diagnostics.py results/full/M01/riks_perfect results/full/M02/riks_perfect
+```
+
+The postprocessor uses the saved `.mess` or `.log` containing the
+French factorization and archive diagnostics emitted by Code_Aster
+18.1.8. Repeating the command does not duplicate columns. If the
+diagnostics cannot be matched, the original CSV is left intact.
 
 Once trajectory CSV files exist, plots can be generated without
 running Code_Aster:
