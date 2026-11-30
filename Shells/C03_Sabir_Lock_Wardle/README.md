@@ -441,7 +441,7 @@ running Code_Aster:
 python3 plot_results.py --mesh-index 1
 ```
 
-Plots are exported as editable SVG and 300 dpi PNG in
+Plots are exported as self-contained vector SVG and 300 dpi PNG in
 `results/plots/`. For each mesh, the full perfect model's first positive
 LBA load factor and its corresponding full-roof critical force are read
 from the full-model `C03_LBA_modes.csv`. This is a common reference for
@@ -477,7 +477,12 @@ A full-model LBA CSV for the same mesh is required for normalization.
 An explicitly selected mesh without it raises an error; the all-mesh
 command reports and skips incomplete meshes. Marker sizes, line widths,
 font sizes, figure dimensions, colors and output formats are documented
-at the top of `plot_results.py`. The default archived-state markers
+at the top of `plot_results.py`. Text uses Latin Modern Roman (install `fonts-lmodern` on Ubuntu if needed),
+with Computer Modern math and italic variables. SVG glyphs are exported as
+vector paths by default to avoid font substitution in external viewers;
+they are not directly editable as text. The font family, math fontset,
+caption size and SVG font mode are configurable at the top of the script.
+The default archived-state markers
 are 2 pt instead of 4 pt; this changes only the presentation, not the
 continuation increments or numerical results.
 
